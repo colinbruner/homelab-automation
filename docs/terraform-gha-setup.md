@@ -87,12 +87,33 @@ Required secrets and their contents:
 | `TFVARS_CLOUDS_GCP_IAM` | `clouds/gcp/iam` | `project_id` |
 | `TFVARS_CLOUDS_GCP_BRUNER_FAMILY` | `clouds/gcp/bruner.family` | `project_id` |
 | `TFVARS_CLOUDS_GCP_COLINBRUNER_COM` | `clouds/gcp/colinbruner.com` | `project_id` |
-| `TFVARS_CLOUDS_GCP_AUTH_COLINBRUNER_COM` | `clouds/gcp/auth.colinbruner.com` | `project_id`, `iap_user`, `pocket_id_app_url`, `cloudflare_api_token`, `cloudflare_account_id`, `cloudflare_zone_id`, `cloudflare_tunnel_hostname` |
-| `TFVARS_CLOUDS_CLOUDFLARE_ZERO_TRUST` | `clouds/cloudflare/zero-trust` | `cloudflare_api_token`, `cloudflare_account_id`, `cloudflare_team_name`, `pocket_id_app_url`, `client_id`, `client_secret`, `cloudflare_zone_id`, `cloudflare_domain`, ... |
+| `TFVARS_CLOUDS_GCP_AUTH_COLINBRUNER_COM` | `clouds/gcp/auth.colinbruner.com` | `project_id`, `iap_user`, `pocket_id_app_url`, `cloudflare_account_id`, `cloudflare_zone_id`, `cloudflare_tunnel_hostname` |
+| `TFVARS_CLOUDS_CLOUDFLARE_ZERO_TRUST` | `clouds/cloudflare/zero-trust` | `cloudflare_account_id`, `cloudflare_team_name`, `pocket_id_app_url`, `client_id`, `client_secret`, `cloudflare_zone_id`, `cloudflare_domain`, ... |
+| `TFVARS_CLOUDS_CLOUDFLARE_ZONE_COLINBRUNER_COM` | `clouds/cloudflare/zone/colinbruner.com` | `cloudflare_zone_id` |
 | `TFVARS_PLATFORMS_SUPABASE` | `platforms/supabase` | `access_token`, `organization_id`, `database_password`, OIDC vars |
 
 No secrets needed: `clouds/gcp/backups`, `clouds/gcp/unas-backups` (no
 variables), `clouds/aws/notifications` (all variables have defaults).
+
+### Cloudflare API token
+
+The Cloudflare API token is **not** part of any `TFVARS_<KEY>` secret. It
+lives in one repository secret, `CLOUDFLARE_API_TOKEN`, which the plan steps
+expose as `TF_VAR_cloudflare_api_token`. It is an account-owned token scoped
+to Tunnel, Access and `colinbruner.com` DNS, minted by the local-only
+[`clouds/cloudflare/iam`](../terraform/clouds/cloudflare/iam/README.md)
+workspace:
+
+```bash
+terraform -chdir=terraform/clouds/cloudflare/iam output -raw terraform_ci_token \
+  | gh secret set CLOUDFLARE_API_TOKEN
+```
+
+A `cloudflare_api_token` line left in a `TFVARS_<KEY>` secret takes
+precedence over the environment variable (`*.auto.tfvars` beats `TF_VAR_`),
+so remove it from local `terraform.tfvars` before re-running
+`gh secret set TFVARS_<KEY>`; for local applies export
+`TF_VAR_cloudflare_api_token` instead.
 
 1Password stays the source of truth for the credentials inside these files;
 the GitHub secrets are a synced copy. Re-run `gh secret set` after rotating
@@ -111,6 +132,13 @@ anything.
 - **New workspace**: create the directory with a `backend.tf` (it gets
   discovered automatically) and, if it has required variables, add its
   `TFVARS_<KEY>` secret.
+- **Local-only workspace**: add a `.ci-skip` file to the directory. CI then
+  never plans or applies it (it is still `validate`d). Use this for
+  workspaces whose credentials must not live in GitHub, such as
+  `clouds/cloudflare/iam`.
+- **New Cloudflare resource type in a CI workspace**: add the permission
+  group to `clouds/cloudflare/iam/main.tf` and apply it locally first, or
+  the CI plan fails with an authorization error.
 - **Terraform version bump**: edit `terraform/.terraform-version`.
 - **CI missing a GCP permission**: extend the role list in
   `terraform/clouds/gcp/iam/gha-terraform.tf`.

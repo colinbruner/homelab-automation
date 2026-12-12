@@ -1,0 +1,7 @@
+# Local-only workspace: the Terraform workflow's discover job skips any
+# directory containing this file, so it is never planned or applied in CI.
+#
+# This workspace mints the CI's Cloudflare API token. Running it in CI would
+# require storing a token-creating credential in GitHub, which is exactly
+# what the scoped CI token is meant to avoid. `terraform validate` still runs
+# on it in the lint job (no credentials needed).
