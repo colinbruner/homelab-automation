@@ -26,4 +26,4 @@ dns_records:
   pve2-internal:
     - 192.168.10.12
   pve3-internal:
-    - 192.168.10.133
+    - 192.168.10.13
