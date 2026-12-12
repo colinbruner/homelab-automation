@@ -56,11 +56,11 @@ resource "google_secret_manager_secret_iam_member" "auth_colinbruner_cloudflared
 # Secret: backup encryption key
 # A 32-byte random key stored as hex. The backup script fetches this at
 # runtime and uses it as input to openssl enc (AES-256-CBC + PBKDF2).
-# Rotating: create a new secret version in Secret Manager and re-encrypt any
-# backups you need to restore from — old versions are not deleted automatically.
+# Rotating: replace random_bytes.backup_key. This destroys the old secret version,
+# so save the old key first if you need to restore from existing backups.
 # ---------------------------------------------------------------------------
-resource "random_id" "backup_key" {
-  byte_length = 32
+resource "random_bytes" "backup_key" {
+  length = 32
 }
 
 resource "google_secret_manager_secret" "backup_key" {
@@ -76,7 +76,7 @@ resource "google_secret_manager_secret" "backup_key" {
 
 resource "google_secret_manager_secret_version" "backup_key" {
   secret      = google_secret_manager_secret.backup_key.id
-  secret_data = random_id.backup_key.hex
+  secret_data = random_bytes.backup_key.hex
 }
 
 # ---------------------------------------------------------------------------
@@ -95,6 +95,9 @@ resource "google_secret_manager_secret_iam_member" "pocket_id_backup_key" {
 # /opt/pocket-id/enc_key on the persistent data disk. Because this key lives
 # in Secret Manager (not on the boot disk), it survives VM replacement.
 # ---------------------------------------------------------------------------
+# TODO: move to random_bytes. random_id values are not marked sensitive, but
+# changing the type generates a new key, so do it together with
+# `pocket-id encryption-key-rotate`.
 resource "random_id" "enc_key" {
   byte_length = 32
 }

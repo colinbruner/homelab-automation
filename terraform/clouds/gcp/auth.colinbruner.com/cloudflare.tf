@@ -5,8 +5,8 @@ provider "cloudflare" {
 # ---------------------------------------------------------------------------
 # Tunnel secret — 32 random bytes, base64-encoded (Cloudflare requirement)
 # ---------------------------------------------------------------------------
-resource "random_id" "tunnel_secret" {
-  byte_length = 32
+resource "random_bytes" "tunnel_secret" {
+  length = 32
 }
 
 # ---------------------------------------------------------------------------
@@ -17,7 +17,7 @@ resource "random_id" "tunnel_secret" {
 resource "cloudflare_zero_trust_tunnel_cloudflared" "auth_colinbruner" {
   account_id = var.cloudflare_account_id
   name       = "auth-colinbruner-tunnel"
-  secret     = random_id.tunnel_secret.b64_std
+  secret     = random_bytes.tunnel_secret.base64
 }
 
 # ---------------------------------------------------------------------------

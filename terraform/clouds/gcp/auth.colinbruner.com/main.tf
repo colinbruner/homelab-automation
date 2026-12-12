@@ -120,4 +120,9 @@ resource "google_compute_instance" "this" {
   }
 
   allow_stopping_for_update = true
+
+  # The tunnel token is only read at first boot, so a rotated token needs a new VM.
+  lifecycle {
+    replace_triggered_by = [google_secret_manager_secret_version.cloudflared_token]
+  }
 }
