@@ -11,16 +11,6 @@ resource "google_project_iam_member" "gcs_kms" {
   member  = "serviceAccount:service-${data.google_project.this.number}@gs-project-accounts.iam.gserviceaccount.com"
 }
 
-# Forget the old binding without destroying it. A destroy would revoke the role
-# from every member. Safe to delete this block once it has been applied.
-removed {
-  from = google_project_iam_binding.kms_crypto_key_encrypter_decrypter
-
-  lifecycle {
-    destroy = false
-  }
-}
-
 # Add encryptorDecrypter role to backup SA
 resource "google_project_iam_member" "kms" {
   for_each = module.backups
