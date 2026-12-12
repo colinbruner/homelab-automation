@@ -95,11 +95,12 @@ resource "google_secret_manager_secret_iam_member" "pocket_id_backup_key" {
 # /opt/pocket-id/enc_key on the persistent data disk. Because this key lives
 # in Secret Manager (not on the boot disk), it survives VM replacement.
 # ---------------------------------------------------------------------------
-# TODO: move to random_bytes. random_id values are not marked sensitive, but
-# changing the type generates a new key, so do it together with
-# `pocket-id encryption-key-rotate`.
-resource "random_id" "enc_key" {
-  byte_length = 32
+# Rotating: replacing this key only updates Secret Manager. The VM keeps using the
+# copy on its data disk until `pocket-id encryption-key-rotate` re-encrypts the
+# data and the new key is written to enc_key. Save the old key first, because
+# existing backups and disk snapshots still need it.
+resource "random_bytes" "enc_key" {
+  length = 32
 }
 
 resource "google_secret_manager_secret" "enc_key" {
@@ -115,7 +116,7 @@ resource "google_secret_manager_secret" "enc_key" {
 
 resource "google_secret_manager_secret_version" "enc_key" {
   secret      = google_secret_manager_secret.enc_key.id
-  secret_data = random_id.enc_key.hex
+  secret_data = random_bytes.enc_key.hex
 }
 
 resource "google_secret_manager_secret_iam_member" "enc_key" {
