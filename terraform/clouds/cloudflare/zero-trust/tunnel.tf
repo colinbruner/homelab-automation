@@ -8,14 +8,14 @@
 # After apply, deploy cloudflared in the homelab using the tunnel_token output:
 #   docker run cloudflare/cloudflared:latest tunnel run --token <token>
 # ---------------------------------------------------------------------------
-resource "random_id" "homelab_tunnel_secret" {
-  byte_length = 32
+resource "random_bytes" "homelab_tunnel_secret" {
+  length = 32
 }
 
 resource "cloudflare_zero_trust_tunnel_cloudflared" "homelab" {
   account_id = var.cloudflare_account_id
   name       = "homelab"
-  secret     = random_id.homelab_tunnel_secret.b64_std
+  secret     = random_bytes.homelab_tunnel_secret.base64
 }
 
 # ---------------------------------------------------------------------------
