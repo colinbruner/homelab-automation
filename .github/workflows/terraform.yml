@@ -15,6 +15,8 @@ on:
 permissions:
   contents: read
 
+# This repo is public: pipe all plan/apply output through redact-terraform.awk
+# before it reaches a log, job summary or PR comment.
 env:
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
@@ -184,7 +186,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          terraform -chdir=${{ matrix.workspace.dir }} plan -no-color -detailed-exitcode -out=tfplan 2>&1 | tee plan-output.txt
+          terraform -chdir=${{ matrix.workspace.dir }} plan -no-color -detailed-exitcode -out=tfplan 2>&1 | awk -f .github/scripts/redact-terraform.awk | tee plan-output.txt
           code=${PIPESTATUS[0]}
           set -e
           echo "exitcode=$code" >> "$GITHUB_OUTPUT"
@@ -292,7 +294,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          terraform -chdir=${{ matrix.workspace.dir }} plan -no-color -detailed-exitcode -out=tfplan 2>&1 | tee plan-output.txt
+          terraform -chdir=${{ matrix.workspace.dir }} plan -no-color -detailed-exitcode -out=tfplan 2>&1 | awk -f .github/scripts/redact-terraform.awk | tee plan-output.txt
           code=${PIPESTATUS[0]}
           set -e
           echo "exitcode=$code" >> "$GITHUB_OUTPUT"
@@ -311,7 +313,7 @@ jobs:
         if: steps.plan.outputs.exitcode == '2'
         shell: bash
         run: |
-          terraform -chdir=${{ matrix.workspace.dir }} apply -no-color tfplan 2>&1 | tee apply-output.txt
+          terraform -chdir=${{ matrix.workspace.dir }} apply -no-color tfplan 2>&1 | awk -f .github/scripts/redact-terraform.awk | tee apply-output.txt
           {
             echo "### Apply: \`${{ matrix.workspace.name }}\`"
             echo '<details><summary>Show apply output</summary>'
