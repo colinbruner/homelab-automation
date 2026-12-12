@@ -34,9 +34,16 @@ variable "iap_user" {
 # ---------------------------------------------------------------------------
 
 variable "pocket_id_version" {
-  description = "Pocket ID Docker image tag (ghcr.io/pocket-id/pocket-id)"
+  description = "Pocket ID Docker image tag (ghcr.io/pocket-id/pocket-id), pinned to at least a major version, e.g. v3"
   type        = string
-  default     = "latest"
+  default     = "v3"
+
+  # Watchtower follows this tag. "latest" crosses major versions unattended,
+  # which is how v2 was replaced by v3 and took the service down.
+  validation {
+    condition     = can(regex("^v[0-9]+(\\.[0-9]+){0,2}$", var.pocket_id_version))
+    error_message = "pocket_id_version must be pinned to a version tag such as v3, v3.0 or v3.0.0 (not latest)."
+  }
 }
 
 variable "pocket_id_app_url" {
