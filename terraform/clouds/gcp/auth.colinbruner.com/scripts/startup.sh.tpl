@@ -112,7 +112,9 @@ log "4/12 done"
 #    It is never generated locally; Terraform manages the value in Secret Manager.
 # ---------------------------------------------------------------------------
 step "5/12: Pocket ID data directory + encryption key"
-mkdir -p "$POCKET_ID_DIR/data"
+# Created here so the chown below covers cache/ too; the container runs as
+# 1000:1000 and cannot fix ownership itself.
+mkdir -p "$POCKET_ID_DIR/data" "$POCKET_ID_DIR/cache"
 
 if [ ! -f "$POCKET_ID_DIR/enc_key" ]; then
   log "Fetching encryption key from Secret Manager..."
@@ -136,14 +138,14 @@ cat > "$POCKET_ID_DIR/.env" <<EOF
 APP_URL=$POCKET_ID_APP_URL
 TRUST_PROXY=true
 ENCRYPTION_KEY_FILE=/app/enc_key
-PUID=1000
-PGID=1000
 EOF
 log "6/12 done"
 
 # ---------------------------------------------------------------------------
 # 7. Write docker-compose.yml
 #    - network_mode: host so cloudflared can reach localhost:1411
+#    - user matches the owner of data/, cache/ and enc_key. v3 images default to
+#      65532 and ignore PUID/PGID.
 #    - enc_key mounted read-only
 #    - Watchtower for automatic daily image updates
 # ---------------------------------------------------------------------------
@@ -154,9 +156,11 @@ services:
     image: ghcr.io/pocket-id/pocket-id:$POCKET_ID_VERSION
     container_name: pocket-id
     restart: unless-stopped
+    user: "1000:1000"
     env_file: .env
     volumes:
       - ./data:/app/data
+      - ./cache:/app/cache
       - ./enc_key:/app/enc_key:ro
     healthcheck:
       test: ["CMD", "/app/pocket-id", "healthcheck"]
@@ -248,25 +252,27 @@ EOF
 
 # Part 2: static script body — variables preserved as literals for cron execution
 cat >> /opt/pocket-id/backup.sh <<'BACKUP_EOF'
-DB_PATH="$POCKET_ID_DIR/data/pocket-id.db"
-BACKUP_TMP="/tmp/pocket-id.db"
-ENCRYPTED_TMP="/tmp/pocket-id.db.enc"
+DATA_DIR="$POCKET_ID_DIR/data"
+# mktemp -d creates the directory 0700, keeping the unencrypted copy root-only
+WORK_DIR=$(mktemp -d)
+STAGE_DIR="$WORK_DIR/data"
+ARCHIVE="$WORK_DIR/pocket-id-data.tar.gz"
 # Fixed destination — each upload creates a new GCS version of the same object.
 # GCS versioning + the num_newer_versions lifecycle rule keep the last 7 versions.
-DEST="gs://$BACKUP_BUCKET/pocket-id.db.enc"
+DEST="gs://$BACKUP_BUCKET/pocket-id-data.tar.gz.enc"
 
 log() { echo "[backup] $(date '+%Y-%m-%d %H:%M:%S') $*"; }
 
 cleanup() {
   unset BACKUP_KEY
-  rm -f "$BACKUP_TMP" "$ENCRYPTED_TMP"
+  rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
 
 log "=== Pocket ID backup starting ==="
 
-if [ ! -f "$DB_PATH" ]; then
-  log "Database not found at $DB_PATH — skipping"
+if [ ! -f "$DATA_DIR/pocket-id.db" ]; then
+  log "Database not found at $DATA_DIR/pocket-id.db — skipping"
   exit 0
 fi
 
@@ -278,18 +284,36 @@ BACKUP_KEY=$(gcloud secrets versions access latest \
   --quiet)
 
 # Safe online backup using SQLite's backup API (safe during concurrent writes)
-log "Creating SQLite backup..."
-sqlite3 "$DB_PATH" ".backup '$BACKUP_TMP'"
+# francis.db holds the admin settings and sessions; v3 needs both files.
+log "Creating SQLite backups..."
+mkdir "$STAGE_DIR"
+for db in pocket-id.db francis.db; do
+  # sqlite3 would silently create a missing file and back up an empty database
+  if [ ! -f "$DATA_DIR/$db" ]; then
+    log "ERROR: $DATA_DIR/$db not found"
+    exit 1
+  fi
+  sqlite3 "$DATA_DIR/$db" ".backup '$STAGE_DIR/$db'"
+done
+
+if [ -d "$DATA_DIR/uploads" ]; then
+  cp -a "$DATA_DIR/uploads" "$STAGE_DIR/uploads"
+  rm -rf "$STAGE_DIR/uploads/fido" # re-downloaded by Pocket ID
+fi
+chown -R 1000:1000 "$STAGE_DIR"
+tar -czf "$ARCHIVE" -C "$WORK_DIR" data
 
 # Encrypt: AES-256-CBC with PBKDF2 key derivation (600k iterations)
-# To decrypt: echo "<key>" | openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass stdin -in <file>
+# To decrypt: echo "<key>" | openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass stdin -in <file> | tar -xz
+# To restore: stop Pocket ID, replace /opt/pocket-id/data with the extracted data/, start it
+# again. Also needs the pocket-id-enc-key secret the backup was taken with.
 log "Encrypting backup..."
 echo "$BACKUP_KEY" | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -pass stdin \
-  -in "$BACKUP_TMP" -out "$ENCRYPTED_TMP"
+  -in "$ARCHIVE" -out "$ARCHIVE.enc"
 
 # Upload to GCS
 log "Uploading to $DEST..."
-gcloud storage cp "$ENCRYPTED_TMP" "$DEST" \
+gcloud storage cp "$ARCHIVE.enc" "$DEST" \
   --project="$GCP_PROJECT_ID" \
   --quiet
 

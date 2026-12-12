@@ -34,6 +34,9 @@ resource "google_compute_firewall" "allow_iap_ssh" {
 #
 # All Pocket ID application data lives here:
 #   /opt/pocket-id/data/pocket-id.db  — SQLite database
+#   /opt/pocket-id/data/francis.db    — settings, sessions, login codes (v3+)
+#   /opt/pocket-id/data/uploads/      — uploaded images
+#   /opt/pocket-id/cache/             — regenerable files, not backed up
 #   /opt/pocket-id/enc_key            — encryption key (fetched from Secret Manager)
 #   /opt/pocket-id/.env               — runtime config
 #   /opt/pocket-id/docker-compose.yml — service definition

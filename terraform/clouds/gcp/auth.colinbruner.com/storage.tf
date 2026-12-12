@@ -10,12 +10,15 @@ resource "random_id" "bucket_suffix" {
 # Pocket ID's SQLite DB is tiny so this should stay within free limits.
 #
 # Versioning is enabled. The backup script writes to a fixed object name
-# (pocket-id.db.enc) so each nightly run creates a new GCS version of that
+# (pocket-id-data.tar.gz.enc) so each nightly run creates a new GCS version of that
 # object. The lifecycle rule retains the 7 most recent versions and deletes
 # older ones — no unbounded accumulation, no age-based expiry.
 #
 # num_newer_versions = 6 on ARCHIVED objects means: delete a non-current
 # version once 6 newer versions exist, giving 6 non-current + 1 live = 7 total.
+#
+# pocket-id.db.enc is the pre-v3 object (database only). Nothing writes to it any
+# more, so its versions stay as the v2 restore point until deleted by hand.
 #
 # Public access is enforced-off; the VM SA has write-only access.
 # ---------------------------------------------------------------------------
