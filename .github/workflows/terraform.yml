@@ -25,6 +25,8 @@ jobs:
   # Workspaces are discovered, never hardcoded: any directory with a
   # backend.tf is a workspace (ADR 0001). Only workspaces touched by the
   # change run; module or pipeline changes fan out to all of them.
+  # A workspace containing a .ci-skip file is local-only and never planned
+  # or applied here (e.g. clouds/cloudflare/iam, which mints CI's own token).
   discover:
     runs-on: ubuntu-latest
     outputs:
@@ -42,7 +44,8 @@ jobs:
           set -euo pipefail
 
           mapfile -t all_workspaces < <(
-            find terraform -name backend.tf -not -path '*/.terraform/*' -printf '%h\n' | sort
+            find terraform -name backend.tf -not -path '*/.terraform/*' -printf '%h\n' | sort |
+              while IFS= read -r ws; do [[ -e "$ws/.ci-skip" ]] || echo "$ws"; done
           )
 
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
@@ -184,6 +187,11 @@ jobs:
       - name: terraform plan
         id: plan
         shell: bash
+        env:
+          # Account-owned, scoped token (clouds/cloudflare/iam). Ignored by
+          # workspaces that don't declare cloudflare_api_token, and overridden
+          # by a cloudflare_api_token line still present in TFVARS_<KEY>.
+          TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           set +e
           terraform -chdir=${{ matrix.workspace.dir }} plan -no-color -detailed-exitcode -out=tfplan 2>&1 | awk -f .github/scripts/redact-terraform.awk | tee plan-output.txt
@@ -292,6 +300,11 @@ jobs:
       - name: terraform plan
         id: plan
         shell: bash
+        env:
+          # Account-owned, scoped token (clouds/cloudflare/iam). Ignored by
+          # workspaces that don't declare cloudflare_api_token, and overridden
+          # by a cloudflare_api_token line still present in TFVARS_<KEY>.
+          TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           set +e
           terraform -chdir=${{ matrix.workspace.dir }} plan -no-color -detailed-exitcode -out=tfplan 2>&1 | awk -f .github/scripts/redact-terraform.awk | tee plan-output.txt
@@ -312,6 +325,7 @@ jobs:
       - name: terraform apply
         if: steps.plan.outputs.exitcode == '2'
         shell: bash
+        # No TF_VAR_ needed: the saved plan already carries its variable values.
         run: |
           terraform -chdir=${{ matrix.workspace.dir }} apply -no-color tfplan 2>&1 | awk -f .github/scripts/redact-terraform.awk | tee apply-output.txt
           {
