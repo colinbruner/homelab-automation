@@ -17,4 +17,14 @@ in_random {
   gsub(/"[^"]*"/, "\"REDACTED\"")
 }
 
+# Audit attributes some providers return (Cloudflare's created_by and
+# modified_by): they name whoever last changed the resource, which can be an
+# email address after a dashboard edit.
+/^[ ]*[-+~]?[ ]*(created_by|modified_by)[ ]*=/ {
+  gsub(/"[^"]*"/, "\"REDACTED\"")
+}
+
+# Any email address left anywhere else.
+{ gsub(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z][A-Za-z]+/, "REDACTED@email") }
+
 { print; fflush() }
