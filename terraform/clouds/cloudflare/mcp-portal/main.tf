@@ -23,9 +23,9 @@ locals {
   # Every tool is hidden unless listed in enabled_tools, including tools a
   # server adds later.
   servers = {
-    # mail = {
-    #   enabled_tools = ["ping"]
-    # }
+    mail = {
+      enabled_tools = ["ping"]
+    }
   }
 }
 
