@@ -24,7 +24,15 @@ locals {
   # server adds later.
   servers = {
     mail = {
-      enabled_tools = ["ping"]
+      # Read-only: icloud-mail-mcp has no tool that sends, moves, deletes
+      # or flags mail.
+      enabled_tools = [
+        "ping",
+        "list_mailboxes",
+        "search_messages",
+        "get_message",
+        "get_thread",
+      ]
     }
   }
 }
