@@ -24,14 +24,20 @@ locals {
   # server adds later.
   servers = {
     mail = {
-      # Read-only: icloud-mail-mcp has no tool that sends, moves, deletes
-      # or flags mail.
+      # icloud-mail-mcp cannot send, move or delete mail. mark_read and
+      # mark_unread change only the read flag; list_accounts names the
+      # iCloud accounts it reads. These three were enabled in the dashboard
+      # (the server is default-enabled there today); listing them here keeps
+      # the next apply from hiding them.
       enabled_tools = [
         "ping",
+        "list_accounts",
         "list_mailboxes",
         "search_messages",
         "get_message",
         "get_thread",
+        "mark_read",
+        "mark_unread",
       ]
     }
   }
