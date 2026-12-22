@@ -1,5 +1,5 @@
 variable "cloudflare_api_token" {
-  description = "Cloudflare API token. Account: Access: Apps and Policies Edit, MCP Portals Write. Zone (bruner.family): DNS Edit."
+  description = "Cloudflare API token. Account: Access: Apps and Policies Edit, MCP Portals Write. Zone (bruner.family): DNS Edit, Zone WAF Edit."
   type        = string
   sensitive   = true
 }
@@ -28,6 +28,17 @@ variable "portal_hostname" {
   validation {
     condition     = can(regex("^[a-z0-9-]+\\.${replace(var.zone_name, ".", "\\.")}$", var.portal_hostname))
     error_message = "portal_hostname must be exactly one label under zone_name, e.g. mcp.bruner.family."
+  }
+}
+
+variable "home_portal_hostname" {
+  description = "Hostname of the house-control MCP portal. One label under the zone, so Universal SSL covers it."
+  type        = string
+  default     = "home-mcp.bruner.family"
+
+  validation {
+    condition     = can(regex("^[a-z0-9-]+\\.${replace(var.zone_name, ".", "\\.")}$", var.home_portal_hostname))
+    error_message = "home_portal_hostname must be exactly one label under zone_name, e.g. home-mcp.bruner.family."
   }
 }
 
@@ -69,4 +80,16 @@ variable "oauth_access_token_lifetime" {
   description = "Lifetime of each Managed OAuth access token"
   type        = string
   default     = "1h"
+}
+
+variable "zone_custom_ruleset_id" {
+  description = "ID of the zone's existing http_request_firewall_custom entry point ruleset, imported in waf.tf. Not a secret."
+  type        = string
+  default     = "531d3685852f454e89f0fa68db5e3f49"
+}
+
+variable "anthropic_egress_cidrs" {
+  description = "Anthropic outbound ranges for MCP calls. Source: https://platform.claude.com/docs/en/api/ip-addresses"
+  type        = list(string)
+  default     = ["160.79.104.0/21"]
 }
