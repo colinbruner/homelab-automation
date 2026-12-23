@@ -14,18 +14,16 @@ locals {
   # repo has registered it and it has been authorized once in the dashboard.
   home_servers = {
     unifi = {
-      # Read-only: the server runs in read-only mode, and unifi_read refuses
-      # any tool that is not annotated read-only. unifi_change,
-      # unifi_disrupt and unifi_load_tools stay hidden.
+      # Every tool, writes included: the server previews each write and needs
+      # its own preview token to confirm it, and keeps tools that erase data
+      # behind a closed gate (Bruner-Family/unifi-mcp, deploy/k8s/config.env).
+      # default_disabled does not hide a tool left out of this list (the
+      # portal served all eight anyway), so list each one: a tool the server
+      # adds in a later release shows up, so check the portal after
+      # unifi-mcp upgrades.
       enabled_tools = [
         "unifi_tool_index",
         "unifi_read",
-      ]
-      # default_disabled alone did not hide the rest: the server registration
-      # marks every tool enabled, and the portal served all eight. So name
-      # each one that must stay hidden. A tool the server adds later is not
-      # covered here; check the portal after unifi-mcp upgrades.
-      disabled_tools = [
         "unifi_change",
         "unifi_disrupt",
         "unifi_load_tools",
@@ -33,6 +31,8 @@ locals {
         "unifi_get_incident_evidence",
         "unifi_get_client_details",
       ]
+      # Tools to hide by name; empty for now.
+      disabled_tools = []
     }
   }
 }
