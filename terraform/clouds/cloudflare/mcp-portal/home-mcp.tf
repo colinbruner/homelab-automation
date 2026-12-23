@@ -21,6 +21,18 @@ locals {
         "unifi_tool_index",
         "unifi_read",
       ]
+      # default_disabled alone did not hide the rest: the server registration
+      # marks every tool enabled, and the portal served all eight. So name
+      # each one that must stay hidden. A tool the server adds later is not
+      # covered here; check the portal after unifi-mcp upgrades.
+      disabled_tools = [
+        "unifi_change",
+        "unifi_disrupt",
+        "unifi_load_tools",
+        "unifi_get_support_bundle",
+        "unifi_get_incident_evidence",
+        "unifi_get_client_details",
+      ]
     }
   }
 }
@@ -39,12 +51,20 @@ resource "cloudflare_zero_trust_access_ai_controls_mcp_portal" "home_mcp" {
       server_id        = id
       on_behalf        = true
       default_disabled = true
-      updated_tools = [
-        for t in s.enabled_tools : {
-          name    = t
-          enabled = true
-        }
-      ]
+      updated_tools = concat(
+        [
+          for t in s.enabled_tools : {
+            name    = t
+            enabled = true
+          }
+        ],
+        [
+          for t in lookup(s, "disabled_tools", []) : {
+            name    = t
+            enabled = false
+          }
+        ],
+      )
     }
   ]
 }
