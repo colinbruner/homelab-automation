@@ -12,19 +12,17 @@
 locals {
   # Same rule as local.servers in main.tf: add a server only after its own
   # repo has registered it and it has been authorized once in the dashboard.
-  #
-  # Next, once Bruner-Family/unifi-mcp has applied and been authorized:
-  #
-  #   unifi = {
-  #     # Read-only: the server runs in read-only mode, and unifi_read refuses
-  #     # any tool that is not annotated read-only. unifi_change,
-  #     # unifi_disrupt and unifi_load_tools stay hidden.
-  #     enabled_tools = [
-  #       "unifi_tool_index",
-  #       "unifi_read",
-  #     ]
-  #   }
-  home_servers = {}
+  home_servers = {
+    unifi = {
+      # Read-only: the server runs in read-only mode, and unifi_read refuses
+      # any tool that is not annotated read-only. unifi_change,
+      # unifi_disrupt and unifi_load_tools stay hidden.
+      enabled_tools = [
+        "unifi_tool_index",
+        "unifi_read",
+      ]
+    }
+  }
 }
 
 resource "cloudflare_zero_trust_access_ai_controls_mcp_portal" "home_mcp" {
