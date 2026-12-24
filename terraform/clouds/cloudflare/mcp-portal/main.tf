@@ -29,6 +29,9 @@ locals {
       # iCloud accounts it reads. These three were enabled in the dashboard
       # (the server is default-enabled there today); listing them here keeps
       # the next apply from hiding them.
+      # get_attachment opens a message's files as text or a picture.
+      # create_draft adds a message to Drafts, which only the owner can send,
+      # change or delete.
       enabled_tools = [
         "ping",
         "list_accounts",
@@ -36,8 +39,10 @@ locals {
         "search_messages",
         "get_message",
         "get_thread",
+        "get_attachment",
         "mark_read",
         "mark_unread",
+        "create_draft",
       ]
     }
   }
