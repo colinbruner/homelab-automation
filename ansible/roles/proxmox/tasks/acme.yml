@@ -12,6 +12,7 @@
   ansible.builtin.command: pvenode acme account list
   register: proxmox_acme_account_list
   changed_when: false
+  check_mode: false
   run_once: true
 
 - name: Register acme account with let's encrypt # noqa: no-changed-when risky-shell-pipe
@@ -25,6 +26,7 @@
   ansible.builtin.command: pvenode acme plugin list
   register: proxmox_acme_plugin_list
   changed_when: false
+  check_mode: false
   run_once: true
 
 - name: Write cloudflare credentials to temp file
@@ -56,6 +58,16 @@
   ansible.builtin.command: pvesh get /nodes/{{ ansible_hostname }}/config --output-format json
   register: proxmox_node_config
   changed_when: false
+  check_mode: false
+
+# The node's `acme` property must only name the account. An extra
+# `domains=` entry there is validated with HTTP-01, which can't pass without
+# inbound ports, and it breaks every renewal (seen 2026-06 to 2026-12).
+- name: Keep only the acme account in the node config # noqa: no-changed-when
+  ansible.builtin.command: >-
+    pvesh set /nodes/{{ ansible_hostname }}/config
+    --acme account={{ proxmox_acme_account_name }}
+  when: (proxmox_node_config.stdout | from_json).acme | default('') != 'account=' ~ proxmox_acme_account_name
 
 - name: Configure acme domain on node # noqa: no-changed-when
   ansible.builtin.command: >-
@@ -68,8 +80,18 @@
     path: /etc/pve/nodes/{{ ansible_hostname }}/pveproxy-ssl.pem
   register: proxmox_acme_cert
 
+- name: Check certificate expiry
+  ansible.builtin.command: >-
+    openssl x509 -noout -checkend {{ proxmox_acme_renew_before }}
+    -in /etc/pve/nodes/{{ ansible_hostname }}/pveproxy-ssl.pem
+  register: proxmox_acme_cert_valid
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: proxmox_acme_cert.stat.exists
+
 - name: Order acme certificate # noqa: no-changed-when
-  ansible.builtin.command: pvenode acme cert order
-  when: not proxmox_acme_cert.stat.exists
+  ansible.builtin.command: pvenode acme cert order --force
+  when: not proxmox_acme_cert.stat.exists or proxmox_acme_cert_valid.rc != 0
   async: 300
   poll: 15
