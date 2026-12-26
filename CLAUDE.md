@@ -55,7 +55,8 @@ homelab-automation/
 |------|----|------|
 | Proxmox | 192.168.10.13 | Hypervisor |
 | PXE Server (LXC 1001) | 192.168.10.4 | TFTP + HTTP + NFS client |
-| NFS Server | 192.168.10.5 | Shared storage (`/var/nfs/shared/pxe`) |
+| NFS Server | 192.168.10.5 | UniFi NAS: shared storage (`/var/nfs/shared/pxe`) |
+| TrueNAS | 192.168.10.50 | Old desktop hardware. Mostly a local, on-site backup of the UniFi NAS for now; also runs the Beszel hub (port 30333) |
 
 ## Common Tasks
 
