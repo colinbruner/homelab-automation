@@ -131,6 +131,8 @@ Templates the Caddyfile and environment file, applying `caddy fmt` before deploy
 
 Environment file (`/etc/caddy/caddy.env`) is loaded via a systemd drop-in at `/etc/systemd/system/caddy.service.d/env.conf`.
 
+Caddy's admin API listens on `localhost:2019` only. It has no authentication, so don't bind it to a network address. To reach it from another machine, use an SSH tunnel: `ssh -L 2019:localhost:2019 pi@192.168.1.3`.
+
 ### Backends
 
 Configured in `roles/rpi-lb/defaults/main.yml` under `caddy_backends`.
@@ -138,6 +140,11 @@ Configured in `roles/rpi-lb/defaults/main.yml` under `caddy_backends`.
 | Name | FQDN | Upstream | OIDC |
 |---|---|---|---|
 | truenas | `truenas.colinbruner.com` | `https://192.168.10.50` | Yes (TLS verify disabled) |
+| dashboard | `dashboard.colinbruner.com` | `http://192.168.10.50:30333` | No |
+| dashboard-internal | `dashboard-internal.colinbruner.com` | `http://192.168.10.50:30333` | No |
+| technitium-dns | `dns.colinbruner.com` | `https://192.168.1.3:53443`, `https://192.168.1.4:53443` | Yes (TLS verify disabled) |
+
+`192.168.10.50` is a TrueNAS server on old desktop hardware. For now it mostly serves as a local, on-site backup of the UniFi NAS (`192.168.10.5`). It also runs the Beszel hub that the two dashboard names point to, so moving or retiring it means moving the hub first.
 
 To add a backend:
 ```yaml

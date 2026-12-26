@@ -40,6 +40,9 @@ caddy_lb_oidc_issuer_url: "https://auth.colinbruner.com"
 #   oidc_protected  - true = require Pocket ID login before proxying
 #   tls_skip_verify - true = skip TLS verification on upstream (for self-signed certs)
 caddy_lb_backends:
+  # 192.168.10.50 is a TrueNAS server on old desktop hardware. For now it is
+  # mostly a local, on-site backup of the UniFi NAS (192.168.10.5). It also
+  # runs the Beszel hub (port 30333) behind the two dashboard names below.
   - name: truenas
     fqdn: "truenas.{{ caddy_lb_base_domain }}"
     upstream: "https://192.168.10.50"

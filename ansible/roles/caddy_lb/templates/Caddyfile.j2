@@ -1,10 +1,8 @@
 # Managed by Ansible — do not edit manually
 {
-	# Bind admin API on all interfaces so CaddyManager (Docker) can reach it
-	# origins allows Host headers from all addresses caddy may send requests to itself with
-	admin 0.0.0.0:2019 {
-		origins localhost:2019 127.0.0.1:2019 0.0.0.0:2019
-	}
+	# The admin API has no authentication and can rewrite the whole config, so
+	# keep it on loopback. "caddy reload" on the host still works through it.
+	admin localhost:2019
 
 	order authenticate before respond
 	order authorize before basicauth
