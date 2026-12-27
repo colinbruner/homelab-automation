@@ -4,6 +4,9 @@
 #
 # Configures all nodes in the [proxmox] inventory group:
 #   - ACME / Let's Encrypt certificates via Cloudflare DNS-01 challenge
+#   - Pocket ID OIDC realm
+#   - Host settings: enterprise apt repos off, vm.swappiness
+#   - VM settings: onboot + startup order, discard=on,ssd=1 on scsi0
 #
 # Secrets (Cloudflare token, OIDC credentials) are resolved at runtime from
 # 1Password Connect via group_vars/proxmox.yml lookups.
@@ -11,6 +14,8 @@
 # Usage:
 #   ansible-playbook playbooks/proxmox.yml                # full configuration
 #   ansible-playbook playbooks/proxmox.yml --tags acme    # ACME certs only
+#   ansible-playbook playbooks/proxmox.yml --tags host    # apt repos, sysctl
+#   ansible-playbook playbooks/proxmox.yml --tags vms     # VM boot/disk settings
 ###############################################################################
 
 - name: Configure proxmox hosts

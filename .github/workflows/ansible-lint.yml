@@ -11,18 +11,25 @@ on:
     paths:
       - "ansible/**"
 
+# Collections come from the `ansible` pip package, which bundles ansible.posix
+# and community.general (the two in requirements.yml), so CI doesn't depend on
+# galaxy.ansible.com being up. Semaphore still installs from requirements.yml.
+
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run ansible-lint
-        uses: ansible/ansible-lint@v25
+      - uses: actions/setup-python@v5
         with:
-          # Run from ansible/ so ansible.cfg (roles_path) resolves roles,
-          # matching how lint is run locally.
-          working_directory: ansible
-          requirements_file: requirements.yml
+          python-version: "3.12"
+      - name: Install ansible and ansible-lint
+        run: pip install ansible ansible-lint==25.12.2
+      - name: Run ansible-lint
+        # Run from ansible/ so ansible.cfg (roles_path) resolves roles,
+        # matching how lint is run locally.
+        working-directory: ansible
+        run: ansible-lint --offline
 
   syntax-check:
     runs-on: ubuntu-latest
@@ -31,12 +38,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install ansible-core
-        run: pip install ansible-core
+      - name: Install ansible
+        run: pip install ansible
       - name: Syntax check all playbooks
         working-directory: ansible
         run: |
-          ansible-galaxy collection install -r requirements.yml
           for pb in playbooks/*.yml playbooks/ops/*.yml; do
             ansible-playbook --syntax-check "$pb"
           done

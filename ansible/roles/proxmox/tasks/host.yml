@@ -1,0 +1,33 @@
+---
+###############################################################################
+# Host settings
+#   - apt: no-subscription repo only (enterprise repos without a subscription
+#     make the daily apt update fail)
+#   - swappiness: keep VM memory in RAM rather than swapping to the SSD
+###############################################################################
+
+- name: Find enterprise apt sources
+  ansible.builtin.stat:
+    path: "/etc/apt/sources.list.d/{{ item }}"
+  loop: "{{ proxmox_disabled_apt_sources }}"
+  register: proxmox_enterprise_sources
+
+- name: Disable enterprise apt sources
+  ansible.builtin.lineinfile:
+    path: "{{ item.stat.path }}"
+    regexp: "^Enabled:"
+    line: "Enabled: false"
+    insertafter: EOF
+    mode: "0644"
+  loop: "{{ proxmox_enterprise_sources.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stat.exists
+
+- name: Set vm.swappiness
+  ansible.posix.sysctl:
+    name: vm.swappiness
+    value: "{{ proxmox_swappiness }}"
+    sysctl_file: /etc/sysctl.d/99-swappiness.conf
+    state: present
+    reload: true

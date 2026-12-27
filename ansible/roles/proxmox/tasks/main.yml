@@ -6,3 +6,11 @@
 - name: Import OIDC tasks
   ansible.builtin.import_tasks: oidc.yml
   tags: oidc
+
+- name: Import host tasks
+  ansible.builtin.import_tasks: host.yml
+  tags: host
+
+- name: Import VM tasks
+  ansible.builtin.import_tasks: vms.yml
+  tags: vms

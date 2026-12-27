@@ -1,0 +1,59 @@
+---
+###############################################################################
+# VM settings for the guests on this node
+#   - onboot + startup order: control planes first, workers after them
+#     (VMs listed in proxmox_vm_parked stay off)
+#   - discard=on,ssd=1 on scsi0 so freed blocks return to the LVM-thin pool
+#     (takes effect after the VM is next stopped and started)
+#   - agent enabled=1 for the Talos qemu-guest-agent extension (also needs a
+#     stop/start; parked VMs are skipped because they run without the extension)
+# The config API returns pending values, so a change waiting for a power cycle
+# does not show up as a change on every run.
+###############################################################################
+
+- name: List VMs on this node
+  ansible.builtin.command: pvesh get /nodes/{{ ansible_hostname }}/qemu --output-format json
+  register: proxmox_vm_list
+  changed_when: false
+  check_mode: false
+
+- name: Read VM configs
+  ansible.builtin.command: pvesh get /nodes/{{ ansible_hostname }}/qemu/{{ item.vmid }}/config --output-format json
+  loop: "{{ proxmox_vm_list.stdout | from_json | rejectattr('template', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.vmid }} {{ item.name | default('') }}"
+  register: proxmox_vm_configs
+  changed_when: false
+  check_mode: false
+
+- name: Apply VM boot and disk settings # noqa: no-changed-when
+  ansible.builtin.command:
+    argv: "{{ proxmox_vm_args }}"
+  loop: "{{ proxmox_vm_configs.results }}"
+  loop_control:
+    label: "{{ item.item.vmid }} {{ _cfg.name | default('') }}"
+  vars:
+    _cfg: "{{ item.stdout | from_json }}"
+    _parked: "{{ _cfg.name | default('') in proxmox_vm_parked }}"
+    _onboot: "{{ 0 if _parked else 1 }}"
+    _startup: >-
+      {{ '' if _parked else (proxmox_vm_startup_control
+         if (_cfg.name | default('')) is match(proxmox_vm_control_pattern)
+         else proxmox_vm_startup_worker) }}
+    _scsi0: >-
+      {{ (_cfg.scsi0 | default(''))
+         ~ ('' if 'discard=on' in (_cfg.scsi0 | default('')) else ',discard=on')
+         ~ ('' if 'ssd=1' in (_cfg.scsi0 | default('')) else ',ssd=1') }}
+    _agent_on: "{{ (_cfg.agent | default('0') | string) is match('^(1|enabled=1)') }}"
+    _want_agent: "{{ proxmox_vm_agent and not _parked }}"
+    proxmox_vm_args: >-
+      {{ ['pvesh', 'set', '/nodes/' ~ ansible_hostname ~ '/qemu/' ~ item.item.vmid ~ '/config',
+          '--onboot', _onboot | string]
+         + (['--startup', _startup | trim] if (_startup | trim) else [])
+         + (['--scsi0', _scsi0 | trim] if (_cfg.scsi0 is defined and proxmox_vm_discard) else [])
+         + (['--agent', 'enabled=1'] if (_want_agent | bool and not _agent_on | bool) else []) }}
+  when: >-
+    (_cfg.onboot | default(0) | int) != (_onboot | int)
+    or ((_startup | trim) and (_cfg.startup | default('')) != (_startup | trim))
+    or (proxmox_vm_discard and _cfg.scsi0 is defined and (_scsi0 | trim) != _cfg.scsi0)
+    or (_want_agent | bool and not _agent_on | bool)

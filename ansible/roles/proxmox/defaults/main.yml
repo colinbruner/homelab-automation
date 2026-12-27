@@ -15,6 +15,28 @@ proxmox_acme_dns_plugin: cf
 
 # proxmox_acme_domain: set per-host in inventory/host_vars/
 
+# Renew the node certificate when it expires within this many seconds (30 days).
+# Normally the Proxmox daily timer renews it; this catches a stuck renewal.
+proxmox_acme_renew_before: 2592000
+
+# Host settings (tasks/host.yml)
+proxmox_swappiness: 10
+proxmox_disabled_apt_sources:
+  - pve-enterprise.sources
+  - ceph.sources
+
+# VM settings (tasks/vms.yml)
+proxmox_vm_control_pattern: "^control-"
+proxmox_vm_startup_control: "order=1,up=60"
+proxmox_vm_startup_worker: "order=2"
+proxmox_vm_discard: true
+# QEMU guest agent; the Talos image includes the qemu-guest-agent extension.
+proxmox_vm_agent: true
+# Kept off on purpose (pve3 is short on memory). Their boot settings are
+# managed (onboot=0) but the VMs are never started by this role.
+proxmox_vm_parked:
+  - worker-03
+
 # OIDC / Pocket ID
 proxmox_oidc_realm_name: pocket-id
 proxmox_oidc_username_claim: preferred_username
