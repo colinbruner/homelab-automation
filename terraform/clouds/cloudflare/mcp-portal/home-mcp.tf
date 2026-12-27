@@ -2,7 +2,7 @@
 # House-control MCP portal (home-mcp.bruner.family)
 #
 # A second portal, separate from mcp.bruner.family, for servers that can see
-# or act on the house (UniFi Network, and the UNAS read-only). Claude adds it
+# or act on the house (UniFi Network, and the UNAS). Claude adds it
 # as its own custom connector, so mail and house tools never share a session
 # or an OAuth grant, and an instruction injected through mail cannot reach
 # these tools.
@@ -36,17 +36,18 @@ locals {
       disabled_tools = []
     }
     unas = {
-      # UniFi Drive on the UNAS, read-only (Bruner-Family/unifi-mcp, drive/).
-      # The server refuses every write itself; the portal also hides the
-      # tools that could run one. Each is listed because default_disabled
-      # alone does not hide a tool (see above).
+      # UniFi Drive on the UNAS, writes included (Bruner-Family/unifi-mcp,
+      # drive/). The server previews each write and needs its own preview
+      # token to confirm it; it has no tool that deletes a drive or data.
       enabled_tools = [
         "drive_tool_index",
         "drive_read",
-      ]
-      disabled_tools = [
         "drive_change",
         "drive_disrupt",
+      ]
+      # Not needed: drive_read, drive_change and drive_disrupt reach every
+      # tool. Listed because default_disabled alone does not hide it.
+      disabled_tools = [
         "drive_load_tools",
       ]
     }
