@@ -1,9 +1,8 @@
 ---
-# step1: determine arm64 vs amd64 -> {{ target_arch }}
-# step2:
-#   for item in talos_versions: download vmlinuz
-#     https://github.com/siderolabs/talos/releases/download/{{ item }}/vmlinuz-{{ target_arch }}
-#     https://github.com/siderolabs/talos/releases/download/{{ item }}/initramfs-{{ target_arch }}.xz
+# For each architecture, download the Image Factory kernel and initramfs for
+# talos_schematic_id / talos_linux_version:
+#   https://factory.talos.dev/image/<schematic>/<version>/kernel-<arch>
+#   https://factory.talos.dev/image/<schematic>/<version>/initramfs-<arch>.xz
 
 - name: Install talos directories
   ansible.builtin.file:
@@ -15,7 +14,7 @@
 
 - name: Download talos vmlinuz
   ansible.builtin.get_url:
-    url: "https://github.com/siderolabs/talos/releases/download/{{ talos_linux_version }}/vmlinuz-{{ item }}"
+    url: "https://factory.talos.dev/image/{{ talos_schematic_id }}/{{ talos_linux_version }}/kernel-{{ item }}"
     dest: "{{ pxe_tftp_boot_path }}/talos/{{ talos_linux_version }}/{{ item }}/vmlinuz"
     mode: "0644"
   loop: "{{ pxe_talos_architectures }}"
@@ -30,7 +29,7 @@
 
 - name: Download talos initramfs
   ansible.builtin.get_url:
-    url: "https://github.com/siderolabs/talos/releases/download/{{ talos_linux_version }}/initramfs-{{ item }}.xz"
+    url: "https://factory.talos.dev/image/{{ talos_schematic_id }}/{{ talos_linux_version }}/initramfs-{{ item }}.xz"
     dest: "{{ pxe_tftp_boot_path }}/talos/{{ talos_linux_version }}/{{ item }}/initramfs.xz"
     mode: "0644"
   loop: "{{ pxe_talos_architectures }}"

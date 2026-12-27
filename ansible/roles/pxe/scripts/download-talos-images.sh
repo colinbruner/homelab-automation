@@ -1,6 +1,6 @@
 #!/bin/bash -e
 
-# Downloads Talos Linux vmlinuz and initramfs images from GitHub releases and
+# Downloads Talos Linux kernel and initramfs images from the Image Factory and
 # places them under the TFTP boot path in the layout expected by the PXE role:
 #
 #   <TFTP_IMAGES_PATH>/talos/<version>/<arch>/vmlinuz
@@ -11,13 +11,15 @@
 #
 # Examples:
 #   ./download-talos-images.sh                        # uses TALOS_VERSION env or default
-#   ./download-talos-images.sh v1.12.4                # explicit version, both arches
-#   ./download-talos-images.sh v1.12.4 amd64          # explicit version, amd64 only
-#   TFTP_IMAGES_PATH=/custom/path ./download-talos-images.sh v1.12.4
+#   ./download-talos-images.sh v1.15.0                # explicit version, both arches
+#   ./download-talos-images.sh v1.15.0 amd64          # explicit version, amd64 only
+#   TFTP_IMAGES_PATH=/custom/path ./download-talos-images.sh v1.15.0
 #
+# TALOS_SCHEMATIC_ID selects the Image Factory schematic (extensions); the
+# default is the homelab one (siderolabs/qemu-guest-agent).
 # Set FORCE=1 to re-download even if files already exist.
 
-TALOS_VERSION="${1:-${TALOS_VERSION:-v1.12.4}}"
+TALOS_VERSION="${1:-${TALOS_VERSION:-v1.15.0}}"
 shift 2>/dev/null || true
 
 # Remaining positional args are architectures; default to both if none given
@@ -28,7 +30,8 @@ else
 fi
 
 TFTP_IMAGES_PATH="${TFTP_IMAGES_PATH:-/srv/backup/homelab/pxe/tftp/images}"
-GITHUB_BASE="https://github.com/siderolabs/talos/releases/download"
+TALOS_SCHEMATIC_ID="${TALOS_SCHEMATIC_ID:-ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515}"
+FACTORY_BASE="https://factory.talos.dev/image/${TALOS_SCHEMATIC_ID}"
 FORCE="${FORCE:-0}"
 CHANGED=false
 
@@ -62,11 +65,11 @@ for arch in "${ARCHITECTURES[@]}"; do
     log "Fetching Talos ${TALOS_VERSION} / ${arch} → ${dest_dir}"
 
     download_file \
-        "${GITHUB_BASE}/${TALOS_VERSION}/vmlinuz-${arch}" \
+        "${FACTORY_BASE}/${TALOS_VERSION}/kernel-${arch}" \
         "${dest_dir}/vmlinuz"
 
     download_file \
-        "${GITHUB_BASE}/${TALOS_VERSION}/initramfs-${arch}.xz" \
+        "${FACTORY_BASE}/${TALOS_VERSION}/initramfs-${arch}.xz" \
         "${dest_dir}/initramfs.xz"
 done
 
