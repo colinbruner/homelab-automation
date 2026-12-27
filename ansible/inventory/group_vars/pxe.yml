@@ -2,6 +2,12 @@
 # TODO(pre-existing): stop connecting as root (carried over from pxe/install.sh)
 ansible_user: root
 
-# The Talos version to download vmlinuz and initramfs from.
+# The Talos version to download vmlinuz and initramfs from. Keep it in step
+# with DEFAULT_TALOS_VERSION in colinbruner/homelab-talos scripts/lib/consts.sh.
 # NOTE: old versions will not be automatically cleaned up.
-talos_linux_version: v1.12.4
+talos_linux_version: v1.15.0
+
+# Image Factory schematic (same as TALOS_SCHEMATIC_ID in homelab-talos):
+# official extension siderolabs/qemu-guest-agent only. Boot images come from
+# https://factory.talos.dev/image/<schematic>/<version>/.
+talos_schematic_id: ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515

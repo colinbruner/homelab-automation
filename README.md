@@ -169,7 +169,8 @@ Deploy to Kubernetes with an NFS PersistentVolume for scanner document uploads.
 
 | Variable | Default | Location |
 |----------|---------|----------|
-| `talos_linux_version` | `v1.12.4` | `ansible/inventory/group_vars/pxe.yml` |
+| `talos_linux_version` | `v1.15.0` | `ansible/inventory/group_vars/pxe.yml` |
+| `talos_schematic_id` | Image Factory schematic (qemu-guest-agent) | `ansible/inventory/group_vars/pxe.yml` |
 | `talos_linux_architectures` | `[amd64, arm64]` | `ansible/roles/pxe/defaults/main.yml` |
 | `pxe_server_addr` | `192.168.10.4` | `ansible/roles/pxe/defaults/main.yml` |
 | `nfs_server_addr` | `192.168.10.5` | `ansible/roles/pxe/defaults/main.yml` |
@@ -192,7 +193,7 @@ This chain-loading approach avoids requiring ISC DHCP Server for next-server con
 |------------|------|
 | Ansible | Provisioning and configuration management |
 | Proxmox | Hypervisor (LXC containers) |
-| Talos Linux | Immutable Kubernetes OS (v1.9.4) |
+| Talos Linux | Immutable Kubernetes OS (v1.15.0, Image Factory image with qemu-guest-agent) |
 | iPXE | Network bootloader (custom undionly.kpxe) |
 | tftpd-hpa | TFTP server for initial boot files |
 | nginx | HTTP server for ISOs and boot configs |
