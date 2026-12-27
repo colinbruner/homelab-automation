@@ -30,6 +30,8 @@ proxmox_vm_control_pattern: "^control-"
 proxmox_vm_startup_control: "order=1,up=60"
 proxmox_vm_startup_worker: "order=2"
 proxmox_vm_discard: true
+# QEMU guest agent; the Talos image includes the qemu-guest-agent extension.
+proxmox_vm_agent: true
 # Kept off on purpose (pve3 is short on memory). Their boot settings are
 # managed (onboot=0) but the VMs are never started by this role.
 proxmox_vm_parked:
