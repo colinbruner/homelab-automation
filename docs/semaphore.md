@@ -6,7 +6,7 @@ to run this repo's Ansible playbooks on a schedule. A separate session in the
 
 ## Purpose
 
-Semaphore exists to run `ansible/playbooks/site.yml` on a weekly schedule so the
+Semaphore exists to run `ansible/playbooks/site.yml` on a daily schedule so the
 lab converges to what is in `main` without manual intervention. Configuration
 drift on the Proxmox hosts, the PXE server, the DNS/LB pis, and the WARP
 connector gets corrected automatically instead of accumulating until the next
@@ -28,8 +28,8 @@ cluster:
   No external database is needed at this scale; the PVC is the only state.
 - **Secrets environment**: the pod gets `OP_CONNECT_HOST` (the cluster-local
   1Password Connect service URL) and `OP_CONNECT_TOKEN` sourced from a
-  Kubernetes Secret. The Connect token must be scoped **read-only to the `lab`
-  vault** — Semaphore only ever reads secrets, and the blast radius of a leaked
+  Kubernetes Secret. The Connect token must be scoped **read-only to the
+  `semaphore` vault** — Semaphore only ever reads secrets, and the blast radius of a leaked
   token should stay small. Playbook runs inherit these env vars, which is how
   the `community.general.onepassword` lookups in `group_vars/` resolve.
 - **`op` CLI binary**: the `community.general.onepassword` lookup is a wrapper
@@ -99,7 +99,7 @@ Configure the following inside the Semaphore UI once it is running:
 
    | Template | Playbook | Schedule |
    |---|---|---|
-   | site | `playbooks/site.yml` | weekly (see below) |
+   | site | `playbooks/site.yml` | daily (see below) |
    | dns-lb | `playbooks/dns-lb.yml` | none (manual) |
    | pxe | `playbooks/pxe.yml` | none (manual) |
    | warp-connector | `playbooks/warp-connector.yml` | none (manual) |
@@ -114,12 +114,33 @@ Configure the following inside the Semaphore UI once it is running:
 
 ## Schedules
 
-- **Weekly apply**: `site.yml` every Sunday at 04:00 — cron `0 4 * * 0`.
+- **Daily apply**: `site.yml` every day at 11:45 UTC (05:45 CST, 06:45 CDT) —
+  cron `45 11 * * *`.
+  - **Limit**: `proxmox,dns_lb`. The `pxe` group is left out because that
+    container was deleted on 2026-12-29.
+  - **Tags**: none. `--tags dns,lb` would skip the Proxmox role, which the same
+    run keeps in line. Use tags for one-off runs, such as `--limit ns2 --tags lb`
+    for Caddy alone.
 - **First-month check run**: for the first month, an additional template runs
   `site.yml` with `--check --diff` every Wednesday at 04:00 — cron
-  `0 4 * * 3`. This surfaces what the next Sunday apply would change without
+  `0 4 * * 3`. This surfaces what the next apply would change without
   touching anything. Delete this template once a few weeks of clean runs have
   established confidence in the scheduled apply.
+
+### Before adding a DNS/LB Pi to the scheduled run
+
+A full run sets up the DNS backup before Caddy, so a missing item here fails the
+run before Caddy is updated. Until all four are in place, name the working Pi in
+the limit instead of the group, for example `proxmox,ns1`.
+
+1. The Pi's `pi` user has the `semaphore@lab` public key (see `all.yml`) and
+   passwordless sudo.
+2. Chronos has a job for its DNS backup.
+3. The 1Password item `chronos-<host>-dns-backup` is in the `semaphore` vault,
+   with that job's token in the field `token`.
+4. The UNAS allows its IP to mount the `homelab` NFS share.
+
+`dns-lb.yml` updates one Pi at a time, so the other keeps answering DNS.
 
 ## Notifications
 
@@ -130,7 +151,7 @@ identical to a healthy lab until something breaks.
 
 ## Consequence: main is live
 
-Once the weekly schedule is enabled, **merging to `main` means Semaphore
-applies it on the next scheduled run** — within the week, with no human in the
+Once the daily schedule is enabled, **merging to `main` means Semaphore
+applies it on the next scheduled run** — within a day, with no human in the
 loop. The CI lint/syntax gate is load-bearing: it is the last check before a
 change reaches real hosts. Treat every merge to `main` as a deploy.
