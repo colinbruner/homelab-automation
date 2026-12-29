@@ -1,6 +1,9 @@
 ---
 - name: Configure DNS + LB raspberry pis
   hosts: dns_lb
+  # One Pi at a time, so the other keeps answering DNS. If a Pi fails, the play
+  # stops before it touches the next one.
+  serial: 1
   gather_facts: false
   pre_tasks:
     # Pre-refactor hosts have a legacy shell-based caddy apt source whose Signed-By

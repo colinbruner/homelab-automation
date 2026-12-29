@@ -1,5 +1,5 @@
 ---
-# Converge all lab config. Scheduled weekly by Semaphore (see docs/semaphore.md).
+# Converge all lab config. Scheduled daily by Semaphore (see docs/semaphore.md).
 # Ops playbooks (playbooks/ops/) are intentionally NOT imported — manual only.
 - name: Import proxmox configuration
   ansible.builtin.import_playbook: proxmox.yml
