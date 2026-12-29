@@ -26,14 +26,9 @@ resource "proxmox_virtual_environment_vm" "node" {
   description = "Talos node, managed by Terraform (homelab-automation terraform/platforms/proxmox)."
   tags        = ["talos", "terraform", split("-", each.key)[0]]
 
-  # Control planes first, workers 60 seconds later. These match the Ansible
-  # proxmox role (tasks/vms.yml), which checks them weekly.
+  # The start order (control planes first) is set by the Ansible proxmox role,
+  # tasks/vms.yml. Proxmox wants Sys.Modify on / for it, which this token lacks.
   on_boot = true
-
-  startup {
-    order    = startswith(each.key, "control-") ? 1 : 2
-    up_delay = startswith(each.key, "control-") ? 60 : -1
-  }
 
   scsi_hardware = "virtio-scsi-single"
   boot_order    = ["scsi0"]
@@ -93,7 +88,7 @@ resource "proxmox_virtual_environment_vm" "node" {
 
   lifecycle {
     # Talos upgrades itself in place. A newer boot image must not replace a
-    # running node.
-    ignore_changes = [disk[0].import_from]
+    # running node. Ansible owns the start order.
+    ignore_changes = [disk[0].import_from, startup]
   }
 }

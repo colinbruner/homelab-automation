@@ -53,5 +53,6 @@ field `credential`, in the form `terraform@pve!terraform=<secret>`.
   `scripts/upgrade-talos.sh`. `talos_version` here only affects new VMs.
 - **Size:** CPU and memory changes need a VM restart. Drain the node first and
   use `-target` for one node at a time. Disks can grow, not shrink.
-- **Boot order, discard and guest agent** are also checked by the Ansible
-  `proxmox` role. Keep the two in step.
+- **Start order** is set only by the Ansible `proxmox` role (`--tags vms`),
+  because Proxmox requires `Sys.Modify` on `/` for it. Run the role after
+  creating VMs. It also checks start on boot, discard and the guest agent.

@@ -55,7 +55,7 @@ variable "nodes" {
 
   validation {
     condition     = alltrue([for name, _ in var.nodes : can(regex("^(control|worker)-[0-9]{2}$", name))])
-    error_message = "Node names must look like control-01 or worker-01; the start order and tags depend on it."
+    error_message = "Node names must look like control-01 or worker-01; the tags and the Ansible start order depend on it."
   }
 
   validation {
