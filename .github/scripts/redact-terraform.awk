@@ -24,6 +24,10 @@ in_random {
   gsub(/"[^"]*"/, "\"REDACTED\"")
 }
 
+# ha-mcp webhook IDs (mcp_ and 32 hex characters). Terraform hides the variable,
+# but Cloudflare can repeat the address in computed fields such as error_details.
+{ gsub(/mcp_[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*/, "mcp_REDACTED") }
+
 # Any email address left anywhere else.
 { gsub(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z][A-Za-z]+/, "REDACTED@email") }
 
