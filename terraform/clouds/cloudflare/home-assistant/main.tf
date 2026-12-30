@@ -42,6 +42,19 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "home_assistant" {
         }
       },
       {
+        # Only ha-mcp's webhook is forwarded on this hostname (mcp.tf).
+        hostname = var.mcp_hostname
+        path     = "^${var.mcp_webhook_path}$"
+        service  = var.origin_service
+        origin_request = {
+          access = {
+            required  = true
+            team_name = var.access_team_name
+            aud_tag   = [cloudflare_zero_trust_access_application.ha_mcp.aud]
+          }
+        }
+      },
+      {
         service = "http_status:404"
       },
     ]

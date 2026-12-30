@@ -108,7 +108,7 @@ Required secrets and their contents:
 | `TFVARS_CLOUDS_GCP_AUTH_COLINBRUNER_COM` | `clouds/gcp/auth.colinbruner.com` | `project_id`, `iap_user`, `pocket_id_app_url`, `cloudflare_api_token`, `cloudflare_account_id`, `cloudflare_zone_id`, `cloudflare_tunnel_hostname` |
 | `TFVARS_CLOUDS_CLOUDFLARE_ZERO_TRUST` | `clouds/cloudflare/zero-trust` | `cloudflare_api_token`, `cloudflare_account_id`, `cloudflare_team_name`, `pocket_id_app_url`, `client_id`, `client_secret`, `cloudflare_zone_id`, `cloudflare_domain`, ... |
 | `TFVARS_CLOUDS_CLOUDFLARE_MCP_PORTAL` | `clouds/cloudflare/mcp-portal` | `cloudflare_api_token`, `cloudflare_account_id`, `cloudflare_zone_id`, `identity_provider_ids`, `allowed_emails` |
-| `TFVARS_CLOUDS_CLOUDFLARE_HOME_ASSISTANT` | `clouds/cloudflare/home-assistant` | `cloudflare_api_token`, `cloudflare_account_id`, `cloudflare_zone_id`, `access_team_name`, `identity_provider_ids`, `allowed_emails` |
+| `TFVARS_CLOUDS_CLOUDFLARE_HOME_ASSISTANT` | `clouds/cloudflare/home-assistant` | `cloudflare_api_token`, `cloudflare_account_id`, `cloudflare_zone_id`, `access_team_name`, `identity_provider_ids`, `allowed_emails`, `mcp_webhook_path` |
 | `TFVARS_PLATFORMS_SUPABASE` | `platforms/supabase` | `access_token`, `organization_id`, `database_password`, OIDC vars |
 
 No secrets needed: `clouds/gcp/backups`, `clouds/gcp/unas-backups` (no
