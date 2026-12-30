@@ -58,12 +58,30 @@ Repository → Settings → Secrets and variables → Actions → **Variables**
 | `AWS_TERRAFORM_ROLE_ARN` | `gha_terraform_role_arn` output from step 3 |
 | `AWS_REGION` | `us-east-1` (optional — this is the fallback default) |
 
-## 5. Create the `production` GitHub environment
+## 5. Require approval in the `production` GitHub environment
 
-Repository → Settings → Environments → New environment → `production`.
+The apply job already names the `production` environment, but that alone
+doesn't hold anything: the approval comes from a rule on the environment, not
+from the workflow file.
 
-No required reviewers are needed initially (per ADR 0001), but this is
-where to add a manual approval gate later for sensitive workspaces.
+1. Repository → Settings → Environments → `production` (create it if it
+   isn't listed).
+2. Tick **Required reviewers**, add `colinbruner`, and leave **Prevent
+   self-review** off. With it on, you couldn't approve the applies that your
+   own merges start.
+3. Click **Save protection rules**.
+
+Check that it took. This prints nothing while there is no gate:
+
+```bash
+gh api repos/colinbruner/homelab-automation/environments/production \
+  --jq '.protection_rules[] | select(.type == "required_reviewers")
+        | {prevent_self_review, reviewers: [.reviewers[].reviewer.login]}'
+```
+
+Required reviewers work here because the repository is public. On the Free,
+Pro and Team plans GitHub doesn't offer them for private repositories, so
+check this again before making it private.
 
 ## 6. Per-workspace tfvars secrets
 
@@ -108,8 +126,25 @@ anything.
 1. Open a PR that touches one low-risk workspace (e.g. a comment change in
    `terraform/clouds/gcp/iam/`) — confirm the plan comment appears and shows
    no unexpected diff.
-2. Merge — confirm the apply job runs under the `production` environment
-   and succeeds.
+2. Merge — confirm the apply job stops at **Waiting**, then approve it (see
+   below) and confirm it succeeds.
+
+## Approving an apply
+
+After a merge that touches `terraform/`, open the run in the Actions tab →
+**Review deployments** → tick `production` → **Approve and deploy**. One
+approval covers every workspace waiting in that run.
+
+- **What you approve is the plan in the PR comment.** The apply job makes a
+  fresh plan after the approval and applies that one (ADR 0001), so it can
+  differ if something changed since the PR's last plan.
+- **Two runs waiting for the same workspace**: approve the older one first, or
+  reject it. Approving it last could put the older code back.
+- **Rejected, or not approved within 30 days**: the run fails and nothing is
+  applied, but the change stays on `main`. The next apply of that workspace
+  includes it. To drop it, revert the PR.
+- **Not covered**: PR plans, which change nothing, and workspaces applied
+  locally (`clouds/cloudflare/api-tokens`, `platforms/proxmox`).
 
 ## Maintenance notes
 

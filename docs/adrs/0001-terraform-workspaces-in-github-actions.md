@@ -91,6 +91,11 @@ better trade. To catch surprises, the apply job runs
 giving us a one-click place to add a manual approval gate later if a
 workspace warrants it (e.g. `backups`, which manages KMS keys).
 
+> **Update 2026-12-30**: every CI apply now needs an approval, through a required
+> reviewer on the `production` environment. The approval comes before the
+> re-plan, so the plan to review is the one in the PR. Setup and use:
+> [terraform-gha-setup.md](../terraform-gha-setup.md).
+
 ### 4. Concurrency: serialize per workspace, never cancel an apply
 
 Two layers prevent concurrent state mutation:
