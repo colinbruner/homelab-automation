@@ -2,7 +2,7 @@
 # House-control MCP portal (home-mcp.bruner.family)
 #
 # A second portal, separate from mcp.bruner.family, for servers that can see
-# or act on the house (UniFi Network, and the UNAS). Claude adds it
+# or act on the house (UniFi Network, the UNAS and Home Assistant). Claude adds it
 # as its own custom connector, so mail and house tools never share a session
 # or an OAuth grant, and an instruction injected through mail cannot reach
 # these tools.
@@ -50,6 +50,26 @@ locals {
       disabled_tools = [
         "drive_load_tools",
       ]
+    }
+    homeassistant = {
+      # Home Assistant through ha-mcp, with full admin access
+      # (../home-assistant/mcp.tf). This is its search catalog: the three
+      # ha_call_* tools reach every other ha-mcp tool, so hiding a single
+      # tool here does not block it. Restrict tools in ha-mcp's own settings.
+      enabled_tools = [
+        "ha_search_tools",
+        "ha_call_read_tool",
+        "ha_call_write_tool",
+        "ha_call_delete_tool",
+        "ha_search",
+        "ha_get_overview",
+        "ha_get_skill_guide",
+        "ha_config_get_automation",
+        "ha_config_set_automation",
+        "ha_manage_backup",
+        "ha_report_issue",
+      ]
+      disabled_tools = []
     }
   }
 }
