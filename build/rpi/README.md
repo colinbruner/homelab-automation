@@ -17,14 +17,6 @@ Each image lives in its own directory under `images/`:
 
 ```
 images/
-├── warp-connector/       # Cloudflare WARP Connector node
-│   ├── config
-│   └── stage-custom/
-│       ├── SKIP_IMAGES
-│       └── 00-config/
-│           ├── 00-packages              # apt packages
-│           └── 01-run-chroot.sh.tpl    # static IP template
-│
 └── dns-lb/               # DNS + load balancer server (Technitium + Caddy)
     ├── config
     └── stage-custom/
@@ -66,31 +58,31 @@ Each image has its own `images/<name>/config`. Key settings:
 cd build/rpi
 
 # SSH key only (DHCP)
-./build.sh warp-connector --ssh-key 'ssh-ed25519 AAAA...'
-# Output: build/rpi/bin/warp-connector/*.img.xz
+./build.sh dns-lb --ssh-key 'ssh-ed25519 AAAA...'
+# Output: build/rpi/bin/dns-lb/*.img.xz
 
 # Password only (also disables first-boot rename wizard)
-./build.sh warp-connector --password 'yourpassword'
+./build.sh dns-lb --password 'yourpassword'
 
 # Both (recommended for headless use)
-./build.sh warp-connector --password 'yourpassword' --ssh-key 'ssh-ed25519 AAAA...'
+./build.sh dns-lb --password 'yourpassword' --ssh-key 'ssh-ed25519 AAAA...'
 
 # Static IP + credentials
-./build.sh warp-connector \
+./build.sh dns-lb \
   --password 'yourpassword' \
   --ssh-key 'ssh-ed25519 AAAA...' \
   --ip 192.168.10.2/24 \
   --gateway 192.168.10.1
 
 # Static IP with custom DNS (semicolon-separated, NetworkManager format)
-./build.sh warp-connector \
+./build.sh dns-lb \
   --password 'yourpassword' \
   --ip 192.168.10.2/24 \
   --gateway 192.168.10.1 \
   --dns "192.168.10.1;1.1.1.1;"
 
 # Non-default interface (default is eth0)
-./build.sh warp-connector --password 'yourpassword' --ip 192.168.10.2/24 --gateway 192.168.10.1 --interface eth1
+./build.sh dns-lb --password 'yourpassword' --ip 192.168.10.2/24 --gateway 192.168.10.1 --interface eth1
 
 # List available images
 ./build.sh
@@ -146,8 +138,8 @@ Open Raspberry Pi Imager, choose "Use custom image", and select the `.img.xz` fi
 
 **With `dd`:**
 ```bash
-xz -d bin/warp-connector/*.img.xz
-sudo dd if=bin/warp-connector/*.img of=/dev/sdX bs=4M status=progress conv=fsync
+xz -d bin/dns-lb/*.img.xz
+sudo dd if=bin/dns-lb/*.img of=/dev/sdX bs=4M status=progress conv=fsync
 ```
 
 Replace `/dev/sdX` with your microSD card device (use `diskutil list` on macOS to find it).

@@ -1,8 +1,0 @@
----
-# defaults file for warp-connector
-
-warp_connector_packages:
-  - sudo
-  - gnupg
-  - lsb-release
-  - python3-debian
