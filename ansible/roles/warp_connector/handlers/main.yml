@@ -1,7 +1,0 @@
----
-# handlers file for warp-connector
-
-- name: Restart warp-svc
-  ansible.builtin.service:
-    name: warp-svc
-    state: restarted

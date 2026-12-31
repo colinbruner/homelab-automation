@@ -12,7 +12,7 @@ This document details the full procedure for upgrading the homelab Proxmox clust
 | proxmox-2 | 192.168.10.12 | Cluster node |
 | proxmox-3 | 192.168.10.13 | Cluster node |
 
-All nodes form a 3-node Proxmox VE cluster. The cluster runs Talos Linux worker VMs and LXC containers (PXE server, WARP Connector).
+All nodes form a 3-node Proxmox VE cluster. The cluster runs Talos Linux worker VMs.
 
 ---
 

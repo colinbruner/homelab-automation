@@ -8,8 +8,5 @@
 - name: Import dns + lb configuration
   ansible.builtin.import_playbook: dns-lb.yml
 
-- name: Import pxe server configuration
-  ansible.builtin.import_playbook: pxe.yml
-
 - name: Import home access configuration
   ansible.builtin.import_playbook: home-access.yml
