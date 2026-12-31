@@ -58,6 +58,7 @@ homelab-automation/
 │   │   ├── dns-lb.yml
 │   │   ├── pxe.yml
 │   │   ├── warp-connector.yml
+│   │   ├── home-access.yml      # remote access tunnel + home beacon (manual)
 │   │   ├── proxmox.yml
 │   │   └── ops/                 # manual-only, never scheduled
 │   │       ├── provision-worker.yml
@@ -68,6 +69,7 @@ homelab-automation/
 │   │   ├── caddy_lb/            # Caddy reverse proxy / load balancer
 │   │   ├── pxe/                 # PXE server (TFTP + nginx + NFS)
 │   │   ├── warp_connector/      # Cloudflare WARP connector
+│   │   ├── home_access/         # Remote access tunnel + home beacon (docs/home-access.md)
 │   │   └── proxmox/             # Proxmox ACME + OIDC configuration
 │   └── scripts/
 │       ├── provision-pxe-lxc.sh # LXC provisioning via pct (uses desktop op CLI)
@@ -106,6 +108,7 @@ All commands run from `ansible/` (`cd ansible`). One-time: `ansible-galaxy colle
 | `ansible/proxmox/configure.sh` | `ansible-playbook playbooks/proxmox.yml` |
 | `ansible/proxmox/assess.sh` | `ansible-playbook playbooks/ops/capacity-report.yml` |
 | `ansible/proxmox/provision-worker.sh` | `ansible-playbook playbooks/ops/provision-worker.yml` |
+| (new) remote access from the iPhone | `ansible-playbook playbooks/home-access.yml` |
 | (new) converge everything | `ansible-playbook playbooks/site.yml` |
 
 ### Secrets

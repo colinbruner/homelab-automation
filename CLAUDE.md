@@ -22,6 +22,7 @@ homelab-automation/
 │   │   ├── dns-lb.yml           # Technitium DNS + Caddy LB
 │   │   ├── pxe.yml              # PXE server
 │   │   ├── warp-connector.yml   # Cloudflare WARP connector
+│   │   ├── home-access.yml      # Remote access tunnel + home beacon (manual, not in site.yml)
 │   │   ├── proxmox.yml          # Proxmox ACME + OIDC
 │   │   └── ops/                 # manual-only: capacity-report, provision-worker, download-talos
 │   ├── roles/
@@ -29,6 +30,7 @@ homelab-automation/
 │   │   ├── caddy_lb/            # Caddy reverse proxy / load balancer
 │   │   ├── pxe/                 # PXE server (TFTP + nginx + NFS)
 │   │   ├── warp_connector/      # Cloudflare WARP connector
+│   │   ├── home_access/         # Remote access tunnel + home beacon (docs/home-access.md)
 │   │   └── proxmox/             # Proxmox ACME + OIDC configuration
 │   └── scripts/
 │       ├── provision-pxe-lxc.sh # LXC provisioning (pct-based, uses desktop op CLI)

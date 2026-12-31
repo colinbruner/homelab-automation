@@ -86,3 +86,7 @@
 }
 
 {% endfor %}
+
+# Sites added by other roles, such as the home beacon (roles/home_access).
+# Matches nothing on a Pi without them.
+import /etc/caddy/conf.d/*.caddy
