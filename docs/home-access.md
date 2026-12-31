@@ -1,7 +1,7 @@
 # Remote access to home from an iPhone
 
 An iPhone with the Cloudflare One Agent app reaches chosen addresses at home
-from anywhere. On the home Wi-Fi the app carries nothing.
+from anywhere.
 
 ```
 iPhone ── Cloudflare (Gateway rules) ── "home-access" tunnel ── cloudflared on ns1 and ns2 ── home
@@ -40,16 +40,28 @@ Workers use public hostnames or Cloudflare's own network. When this was written
 the account had no enrolled devices, no private routes and no Workers VPC
 services, and both MCP portals had Gateway routing off.
 
-**Away from home, only home addresses go through Cloudflare.** Other traffic
-goes out directly. DNS lookups do go to Cloudflare's resolver, where the
+**Only home addresses and the sign-in pages go through Cloudflare.** Other
+traffic goes out directly. DNS lookups do go to Cloudflare's resolver, where the
 existing "Security Blocks" rule applies and the lookups show in the Gateway
 log. `bruner.home` and `bruner.lab` go to ns1. The `*-internal.colinbruner.com`
 names are in public DNS and work as they are.
 
-**At home the client does nothing.** It checks for a TLS endpoint, the beacon,
-that only the Default network can reach. If the certificate has the pinned
-fingerprint, the client uses the "At home" profile, which carries no traffic
-and no DNS.
+The sign-in pages are on the list because Cloudflare requires them there for
+"Reauthenticate session" in the app. Reaching home doesn't depend on it: no rule
+sets a session limit.
+
+**The same profile applies at home.** The first version had a second profile,
+"At home", that turned the tunnel off on the home Wi-Fi. When the phone left
+home, the iOS client (1.12.7) switched back to the first profile but didn't
+restart its tunnel. It showed "connected" and carried nothing until the switch
+was turned off and on. Cloudflare documents that mobile clients only apply
+split tunnel rules when the tunnel starts, so a different "At home" profile
+could fail in the same way.
+
+The "At home" profile is turned off, not deleted. To try it again with a newer
+client, set `enabled = true` on it in `devices.tf`, then join and leave the home
+Wi-Fi and repeat the tests below. The client recognizes home by a TLS endpoint
+on ns2, the beacon, that only the Default network can reach.
 
 ### Limits
 
@@ -60,6 +72,9 @@ and no DNS.
   there. The Lab addresses and Home Assistant do. Cellular is not affected.
 - **iOS runs one VPN at a time.** Turn Cloudflare One off before using Teleport.
   It turns itself back on after `reconnect_after_seconds` (one hour).
+- **At home, DNS lookups and traffic to the Lab addresses and Home Assistant
+  still go through Cloudflare.** If the internet is down at home, turn the switch
+  off to reach them directly.
 
 ## Set up
 
@@ -157,10 +172,13 @@ Direct Proxmox access needs one more policy. Without it, use
 ### 5. Test
 
 1. Wi-Fi off: open `https://argocd-internal.colinbruner.com` and
-   `http://192.168.30.10`.
+   `http://192.168.30.10`. The pages opening is the test. To sign in to Home
+   Assistant, use `https://ha.bruner.family`: Pocket ID refuses to return to a
+   plain `http://` address.
 2. Wi-Fi off: open `http://192.168.250.91` (the printer). It must not load.
-3. On BrunerHome: Zero Trust > Team & Resources > Devices should show the "At
-   home" profile, and the first two addresses should still open.
+3. Join BrunerHome: the first two addresses should still open.
+4. Turn Wi-Fi off again, without touching the app's switch: they should still
+   open.
 
 Gateway's network log shows which rule allowed or blocked each connection.
 

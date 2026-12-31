@@ -64,6 +64,18 @@ variable "home_dns_suffixes" {
   default     = ["bruner.home", "bruner.lab"]
 }
 
+variable "team_domain_ips" {
+  description = "Addresses Cloudflare publishes for every <team>.cloudflareaccess.com, from its split tunnels page. Addresses rather than the name, so the team name stays out of public plan output."
+  type        = list(string)
+  default     = ["104.19.194.29", "104.19.195.29"]
+}
+
+variable "identity_provider_host" {
+  description = "Hostname of the Pocket ID sign-in page"
+  type        = string
+  default     = "auth.colinbruner.com"
+}
+
 variable "reconnect_after_seconds" {
   description = "How long the client stays off after someone turns it off. iOS runs one VPN at a time, so this is also how long a Teleport session gets before Cloudflare One comes back."
   type        = number
