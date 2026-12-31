@@ -1,0 +1,94 @@
+name: Caddy
+
+# Builds the pinned Caddy for the DNS/LB Pis, checks it against the checksum in
+# the caddy_lb role, and publishes it as a GitHub release once it's on main.
+# See build/caddy/README.md.
+
+on:
+  pull_request:
+    paths:
+      - "build/caddy/**"
+      - "ansible/roles/caddy_lb/**"
+      - ".github/workflows/caddy.yml"
+  push:
+    branches: [main]
+    paths:
+      - "build/caddy/**"
+      - "ansible/roles/caddy_lb/**"
+      - ".github/workflows/caddy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Same architecture as the Pis, so the binary can run here.
+    runs-on: ubuntu-24.04-arm
+    outputs:
+      version: ${{ steps.build.outputs.caddy_lb_version }}
+      sha256: ${{ steps.build.outputs.caddy_lb_sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: build/caddy/go.mod
+          cache: false
+      - name: Build and compare with the pinned checksum
+        id: build
+        shell: bash # with pipefail, so a failed check isn't hidden by the pipe
+        run: |
+          build/caddy/build.sh --check | tee /dev/stderr |
+            sed -E 's/^([a-z0-9_]+): "(.*)"$/\1=\2/' >> "$GITHUB_OUTPUT"
+      - name: Check that both plugins are in the binary
+        run: |
+          modules="$(build/caddy/dist/caddy-linux-arm64 list-modules)"
+          for module in dns.providers.cloudflare http.handlers.authenticator http.authentication.providers.authorizer; do
+            grep -xF "$module" <<<"$modules"
+          done
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ansible
+        run: pip install ansible
+      - name: Test the role's install steps on this runner
+        working-directory: ansible
+        run: >-
+          ansible-playbook roles/caddy_lb/tests/pin.yml
+          -e "caddy_lb_test_binary=$GITHUB_WORKSPACE/build/caddy/dist/caddy-linux-arm64"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: caddy-linux-arm64
+          path: build/caddy/dist/caddy-linux-arm64
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: caddy-publish
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: caddy-linux-arm64
+      - name: Publish the release, unless this build already has one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+          SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          file=caddy-linux-arm64
+          tag="caddy-$VERSION-${SHA256:0:12}"
+          echo "$SHA256  $file" | sha256sum --check
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" "$file" --target "$GITHUB_SHA" --latest=false \
+              --title "Caddy $VERSION for the DNS/LB Pis" \
+              --notes "Built from build/caddy. SHA-256: $SHA256"
+          fi
+          # The Pis download without signing in, so check it the same way.
+          curl -fsSL --retry 5 --retry-all-errors -o published \
+            "https://github.com/$GH_REPO/releases/download/$tag/$file"
+          echo "$SHA256  published" | sha256sum --check

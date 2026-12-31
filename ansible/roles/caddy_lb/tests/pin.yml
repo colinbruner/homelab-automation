@@ -1,0 +1,80 @@
+---
+# Runs the role's install steps on a throwaway arm64 machine and checks that the
+# version pin holds. .github/workflows/caddy.yml runs it. Don't run it on a Pi.
+#
+#   ansible-playbook roles/caddy_lb/tests/pin.yml -e caddy_lb_test_binary=<path>
+- name: Check that the caddy version pin holds
+  hosts: localhost
+  connection: local
+  become: true
+  vars:
+    # The system Python has the apt bindings that the role's modules need.
+    ansible_python_interpreter: /usr/bin/python3
+    # The release doesn't exist until the pin is merged, so use the CI build.
+    caddy_lb_download_url: "file://{{ caddy_lb_test_binary }}"
+  tasks:
+    - name: Install caddy
+      ansible.builtin.include_role:
+        name: caddy_lb
+        tasks_from: install
+
+    - name: Restart caddy on the pinned build
+      ansible.builtin.meta: flush_handlers
+
+    - name: Get the version of the running caddy
+      ansible.builtin.shell: '"/proc/$(systemctl show -p MainPID --value caddy)/exe" version'
+      register: caddy_lb_test_running
+      changed_when: false
+
+    - name: Check that the pinned version was installed and is running
+      ansible.builtin.assert:
+        that:
+          - caddy_lb_binary is changed
+          - caddy_lb_test_running.stdout.split()[0] == caddy_lb_version
+
+    # The URL leads nowhere, so this fails if the role tries to download.
+    - name: Install caddy again
+      ansible.builtin.include_role:
+        name: caddy_lb
+        tasks_from: install
+      vars:
+        caddy_lb_download_url: file:///nonexistent
+
+    - name: Check that nothing was downloaded
+      ansible.builtin.assert:
+        that: caddy_lb_binary is not changed
+
+    - name: Reinstall the apt package, which unpacks its files like an upgrade
+      ansible.builtin.command: apt-get install --reinstall -y caddy
+      changed_when: true
+
+    - name: Try a download that doesn't match the pin
+      block:
+        - name: Install caddy with another checksum
+          ansible.builtin.include_role:
+            name: caddy_lb
+            tasks_from: install
+          vars:
+            caddy_lb_sha256: "{{ '0' * 64 }}"
+      rescue:
+        - name: Note that the download was refused
+          ansible.builtin.set_fact:
+            caddy_lb_test_refused: "{{ ansible_failed_result.msg is search('checksum') }}"
+
+    - name: Get the installed binary's checksum
+      ansible.builtin.stat:
+        path: /usr/bin/caddy
+        checksum_algorithm: sha256
+      register: caddy_lb_test_installed
+
+    - name: Get the apt package's copy
+      ansible.builtin.stat:
+        path: /usr/bin/caddy.default
+      register: caddy_lb_test_stock
+
+    - name: Check that the pinned build survived both
+      ansible.builtin.assert:
+        that:
+          - caddy_lb_test_refused | default(false)
+          - caddy_lb_test_stock.stat.exists
+          - caddy_lb_test_installed.stat.checksum == caddy_lb_sha256

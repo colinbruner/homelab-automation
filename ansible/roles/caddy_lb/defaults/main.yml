@@ -1,14 +1,15 @@
 ---
-# Caddy version — update to latest stable before running
-# Check: https://github.com/caddyserver/caddy/releases
-caddy_lb_version: "v2.9.1"
-caddy_lb_arch: "arm64"
+# Pinned Caddy build: Caddy plus the cloudflare DNS-01 and caddy-security (OIDC)
+# plugins, for arm64. Both lines come from "build/caddy/build.sh --pin", so change
+# them that way (build/caddy/README.md). CI fails if they don't match the build.
+caddy_lb_version: "v2.11.9"
+caddy_lb_sha256: "dc367bfa1b0b6297756a88803dd7f3d6e8e239d36f8162532cf882346b45a5aa"
 
-# Download URL for Caddy with cloudflare DNS-01 and caddy-security (OIDC) plugins
+# Published by .github/workflows/caddy.yml when the pin reaches main. The tag
+# holds the start of the checksum, so each build has a URL of its own.
 caddy_lb_download_url: >-
-  https://caddyserver.com/api/download?os=linux&arch={{ caddy_lb_arch
-  }}&caddy_version={{ caddy_lb_version
-  }}&p=github.com/caddy-dns/cloudflare&p=github.com/greenpau/caddy-security
+  https://github.com/colinbruner/homelab-automation/releases/download/caddy-{{
+  caddy_lb_version }}-{{ caddy_lb_sha256[:12] }}/caddy-linux-arm64
 
 # Prerequisite packages
 caddy_lb_packages:

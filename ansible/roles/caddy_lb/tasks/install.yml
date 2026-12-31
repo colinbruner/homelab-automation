@@ -49,23 +49,26 @@
     name: caddy
     state: present
 
-- name: Get installed caddy version
-  ansible.builtin.command: caddy version
-  register: caddy_lb_installed_version
-  failed_when: false
-  changed_when: false
+# The apt package owns /usr/bin/caddy, so an apt upgrade would put the stock
+# binary, without the plugins, over ours. The diversion makes dpkg write its copy
+# to caddy.default instead. It doesn't move the current file: Caddy must still be
+# able to start if the download below fails.
+- name: Keep apt from overwriting the pinned caddy binary
+  community.general.dpkg_divert:
+    path: /usr/bin/caddy
+    divert: /usr/bin/caddy.default
+    rename: false
 
-# Replaces the base caddy binary with a custom build that includes:
-#   - caddy-dns/cloudflare  (DNS-01 TLS challenge)
-#   - greenpau/caddy-security  (OIDC authentication portal)
-# The Caddy download API compiles the binary on-demand — allow extra time
-- name: Download caddy with plugins
+# Downloads only when the file on the Pi doesn't have the pinned checksum, and
+# leaves that file alone if the download doesn't have it either.
+- name: Install pinned caddy build with plugins
   ansible.builtin.get_url:
     url: "{{ caddy_lb_download_url }}"
+    checksum: "sha256:{{ caddy_lb_sha256 }}"
     dest: /usr/bin/caddy
     mode: "0755"
     owner: root
     group: root
-    timeout: 300
-  when: caddy_lb_version not in (caddy_lb_installed_version.stdout | default(''))
+    timeout: 60
+  register: caddy_lb_binary
   notify: Restart caddy

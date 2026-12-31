@@ -36,6 +36,7 @@ homelab-automation/
 │       ├── provision-pxe-lxc.sh # LXC provisioning (pct-based, uses desktop op CLI)
 │       └── create-lxc.sh        # Raw pct commands for LXC creation
 └── build/
+    ├── caddy/         # Pinned Caddy build with plugins for the DNS/LB Pis
     ├── ipxe/          # Builds custom undionly.kpxe bootloader
     └── sftp/          # Alpine SFTP container for network scanner
 ```
@@ -139,6 +140,7 @@ The `pxe` role runs tasks in this order (`roles/pxe/tasks/main.yml`):
 ## Notes for Making Changes
 
 - When updating Talos version: edit `ansible/inventory/group_vars/pxe.yml` (`talos_linux_version`)
+- When updating Caddy on the DNS/LB Pis: follow `build/caddy/README.md`; never edit `caddy_lb_version` or `caddy_lb_sha256` by hand
 - When adding new architectures: extend `talos_linux_architectures` list in `ansible/roles/pxe/defaults/main.yml`
 - The `undionly.kpxe` binary must be rebuilt if `build/ipxe/chain.ipxe` changes, then copied to `ansible/roles/pxe/files/`
 - The SFTP container uses RSA host keys specifically because older network scanners don't support ed25519
