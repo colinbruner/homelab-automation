@@ -1,8 +1,7 @@
 ---
 # Tunnel and beacon for remote access from Colin's iPhone (docs/home-access.md).
-# Semaphore runs this daily on its own schedule (docs/semaphore.md). Not in
-# site.yml: it needs a 1Password item that exists only after the remote-access
-# Terraform workspace has been applied.
+# Its 1Password item, cloudflared-home-access, exists only after the
+# remote-access Terraform workspace has been applied.
 - name: Configure remote access to home
   hosts: dns_lb
   # One Pi at a time, so the other keeps the tunnel up.

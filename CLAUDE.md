@@ -18,11 +18,11 @@ homelab-automation/
 │   │   ├── group_vars/          # all.yml, proxmox.yml, dns_lb.yml, pxe.yml, warp.yml
 │   │   └── host_vars/           # ns1.yml, ns2.yml, proxmox-1..3.yml
 │   ├── playbooks/
-│   │   ├── site.yml             # converge-everything entry point (Semaphore-scheduled)
+│   │   ├── site.yml             # converge-everything entry point (manual)
 │   │   ├── dns-lb.yml           # Technitium DNS + Caddy LB
 │   │   ├── pxe.yml              # PXE server
 │   │   ├── warp-connector.yml   # Cloudflare WARP connector
-│   │   ├── home-access.yml      # Remote access tunnel + home beacon (own daily schedule, not in site.yml)
+│   │   ├── home-access.yml      # Remote access tunnel + home beacon (scheduled daily by Semaphore)
 │   │   ├── proxmox.yml          # Proxmox ACME + OIDC
 │   │   └── ops/                 # manual-only: capacity-report, provision-worker, download-talos
 │   ├── roles/
@@ -145,5 +145,5 @@ The `pxe` role runs tasks in this order (`roles/pxe/tasks/main.yml`):
 - The `undionly.kpxe` binary must be rebuilt if `build/ipxe/chain.ipxe` changes, then copied to `ansible/roles/pxe/files/`
 - The SFTP container uses RSA host keys specifically because older network scanners don't support ed25519
 - `playbooks/ops/` playbooks are manual-only, intentionally excluded from `site.yml`, and never scheduled in Semaphore
-- `site.yml` runs daily via Semaphore (runbook: `docs/semaphore.md`), so merging to `main` applies changes on the next scheduled run
+- Semaphore runs `proxmox.yml`, `dns-lb.yml` and `home-access.yml` daily (runbook: `docs/semaphore.md`), so merging to `main` applies changes on the next scheduled run
 - Secrets (Cloudflare tokens, OIDC credentials, etc.) are resolved via `community.general.onepassword` lookups in `group_vars`; no wrapper scripts needed

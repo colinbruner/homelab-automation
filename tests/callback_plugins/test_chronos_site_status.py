@@ -1,5 +1,7 @@
 import importlib.util
+import json
 import os
+import subprocess
 import time
 import unittest
 import urllib.parse
@@ -26,7 +28,6 @@ class ChronosSiteStatusScopeTests(unittest.TestCase):
             {
                 "CHRONOS_BASE_URL": "http://example.test/ping",
                 "CHRONOS_SITE_TOKEN": "tok123",
-                "CHRONOS_HOME_ACCESS_TOKEN": "tok456",
             },
         )
         patcher.start()
@@ -40,26 +41,48 @@ class ChronosSiteStatusScopeTests(unittest.TestCase):
         self.assertEqual(cb._token, "tok123")
         ping.assert_called_once_with("/start")
 
-    def test_home_access_uses_its_own_token(self):
-        cb = chronos_site_status.CallbackModule()
-        with mock.patch.object(cb, "_ping") as ping:
-            cb.v2_playbook_on_start(FakePlaybook("/abs/path/ansible/playbooks/home-access.yml"))
-        self.assertTrue(cb._active)
-        self.assertEqual(cb._token, "tok456")
-        ping.assert_called_once_with("/start")
+    def test_scheduled_playbooks_read_their_own_item(self):
+        for playbook, item in chronos_site_status.TOKEN_ITEMS.items():
+            with self.subTest(playbook):
+                cb = chronos_site_status.CallbackModule()
+                out = json.dumps({"fields": [{"label": "notesPlain"}, {"label": "token", "value": "tok456"}]})
+                with mock.patch.object(cb, "_ping") as ping, mock.patch.object(
+                    chronos_site_status.subprocess, "run", return_value=mock.Mock(stdout=out)
+                ) as run:
+                    cb.v2_playbook_on_start(FakePlaybook(f"/abs/path/ansible/playbooks/{playbook}"))
+                self.assertIn(item, run.call_args[0][0])
+                self.assertEqual(cb._token, "tok456")
+                ping.assert_called_once_with("/start")
 
-    def test_home_access_never_falls_back_to_the_site_token(self):
-        os.environ.pop("CHRONOS_HOME_ACCESS_TOKEN", None)
+    def test_failed_lookup_warns_and_never_uses_the_site_token(self):
+        failures = [
+            {"side_effect": FileNotFoundError("op")},
+            {"side_effect": subprocess.CalledProcessError(1, ["op"], stderr="detail")},
+            {"return_value": mock.Mock(stdout=json.dumps({"fields": []}))},
+        ]
+        for failure in failures:
+            with self.subTest(failure):
+                cb = chronos_site_status.CallbackModule()
+                with mock.patch.object(cb, "_ping") as ping, mock.patch.object(
+                    cb, "_display"
+                ) as display, mock.patch.object(chronos_site_status.subprocess, "run", **failure):
+                    cb.v2_playbook_on_start(FakePlaybook("home-access.yml"))
+                self.assertFalse(cb._active)
+                ping.assert_not_called()
+                display.warning.assert_called_once()
+
+    def test_no_lookup_without_base_url(self):
+        os.environ.pop("CHRONOS_BASE_URL", None)
         cb = chronos_site_status.CallbackModule()
-        with mock.patch.object(cb, "_ping") as ping:
-            cb.v2_playbook_on_start(FakePlaybook("home-access.yml"))
+        with mock.patch.object(chronos_site_status.subprocess, "run") as run:
+            cb.v2_playbook_on_start(FakePlaybook("dns-lb.yml"))
         self.assertFalse(cb._active)
-        ping.assert_not_called()
+        run.assert_not_called()
 
     def test_inactive_for_other_playbook(self):
         cb = chronos_site_status.CallbackModule()
         with mock.patch.object(cb, "_ping") as ping:
-            cb.v2_playbook_on_start(FakePlaybook("/abs/path/ansible/playbooks/dns-lb.yml"))
+            cb.v2_playbook_on_start(FakePlaybook("/abs/path/ansible/playbooks/ops/capacity-report.yml"))
         self.assertFalse(cb._active)
         ping.assert_not_called()
 

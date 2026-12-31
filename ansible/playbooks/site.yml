@@ -1,5 +1,6 @@
 ---
-# Converge all lab config. Scheduled daily by Semaphore (see docs/semaphore.md).
+# Converge all lab config by hand. Semaphore's daily runs use the playbooks below
+# one by one, so a failure in one doesn't stop the rest (see docs/semaphore.md).
 # Ops playbooks (playbooks/ops/) are intentionally NOT imported — manual only.
 - name: Import proxmox configuration
   ansible.builtin.import_playbook: proxmox.yml
@@ -9,3 +10,6 @@
 
 - name: Import pxe server configuration
   ansible.builtin.import_playbook: pxe.yml
+
+- name: Import home access configuration
+  ansible.builtin.import_playbook: home-access.yml
