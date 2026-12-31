@@ -1,0 +1,7 @@
+# Managed by Ansible (roles/home_access), do not edit manually
+# The Cloudflare One client takes this certificate as proof that it's at home.
+# No bind line: it would give Caddy a second listener on port 80 for redirects.
+https://{{ home_access_beacon_address }}:{{ home_access_beacon_port }} {
+	tls /etc/caddy/home-beacon.crt /etc/caddy/home-beacon.key
+	respond "home"
+}

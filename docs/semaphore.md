@@ -104,6 +104,7 @@ Configure the following inside the Semaphore UI once it is running:
    | pxe | `playbooks/pxe.yml` | none (manual) |
    | warp-connector | `playbooks/warp-connector.yml` | none (manual) |
    | proxmox | `playbooks/proxmox.yml` | none (manual) |
+   | home-access | `playbooks/home-access.yml` | none (manual) |
    | ops: capacity-report | `playbooks/ops/capacity-report.yml` | **never** |
    | ops: provision-worker | `playbooks/ops/provision-worker.yml` | **never** |
    | ops: download-talos | `playbooks/ops/download-talos.yml` | **never** |

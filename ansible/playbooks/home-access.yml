@@ -1,0 +1,11 @@
+---
+# Tunnel and beacon for remote access from Colin's iPhone (docs/home-access.md).
+# Not in site.yml yet: it needs a 1Password item that exists only after the
+# remote-access Terraform workspace has been applied.
+- name: Configure remote access to home
+  hosts: dns_lb
+  # One Pi at a time, so the other keeps the tunnel up.
+  serial: 1
+  become: true
+  roles:
+    - role: home_access

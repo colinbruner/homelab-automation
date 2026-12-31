@@ -24,6 +24,7 @@ Token values are also stored in this workspace's state in the private
    read -rs TF_VAR_cloudflare_api_token && export TF_VAR_cloudflare_api_token
    terraform init && terraform apply
    terraform output -raw home_assistant_ci_token | pbcopy # save in 1Password
+   terraform output -raw remote_access_ci_token | pbcopy  # save in 1Password
    unset TF_VAR_cloudflare_api_token
    ```
 

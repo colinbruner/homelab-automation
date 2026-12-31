@@ -1,0 +1,47 @@
+---
+- name: Create the caddy drop-in directory
+  ansible.builtin.file:
+    path: /etc/caddy/conf.d
+    state: directory
+    owner: caddy
+    group: caddy
+    mode: "0755"
+
+- name: Write the beacon certificate
+  ansible.builtin.copy:
+    content: "{{ home_access_beacon_cert_b64 | b64decode }}"
+    dest: /etc/caddy/home-beacon.crt
+    owner: caddy
+    group: caddy
+    mode: "0644"
+  notify: Restart caddy for the home beacon
+
+- name: Write the beacon key
+  ansible.builtin.copy:
+    content: "{{ home_access_beacon_key_b64 | b64decode }}"
+    dest: /etc/caddy/home-beacon.key
+    owner: caddy
+    group: caddy
+    mode: "0600"
+  no_log: true
+  notify: Restart caddy for the home beacon
+
+- name: Install the beacon site
+  ansible.builtin.template:
+    src: home-beacon.caddy.j2
+    dest: /etc/caddy/conf.d/home-beacon.caddy
+    owner: caddy
+    group: caddy
+    mode: "0644"
+  notify: Restart caddy for the home beacon
+
+- name: Apply pending restarts
+  ansible.builtin.meta: flush_handlers
+
+# Fails if the Caddyfile on the host has no import line yet. Run dns-lb.yml
+# (tag lb) first in that case.
+- name: Check that the beacon answers
+  ansible.builtin.wait_for:
+    host: "{{ home_access_beacon_address }}"
+    port: "{{ home_access_beacon_port }}"
+    timeout: 30

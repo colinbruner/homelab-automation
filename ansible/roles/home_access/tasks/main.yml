@@ -1,0 +1,10 @@
+---
+- name: Install
+  ansible.builtin.include_tasks: install.yml
+
+- name: Configure the tunnel
+  ansible.builtin.include_tasks: tunnel.yml
+
+- name: Configure the beacon
+  ansible.builtin.include_tasks: beacon.yml
+  when: home_access_beacon_enabled | bool

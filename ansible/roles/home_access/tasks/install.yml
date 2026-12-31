@@ -1,0 +1,26 @@
+---
+- name: Install prerequisite packages
+  ansible.builtin.apt:
+    pkg: "{{ home_access_packages }}"
+    state: present
+    update_cache: true
+
+- name: Add cloudflared apt repository
+  ansible.builtin.deb822_repository:
+    name: cloudflared
+    types: [deb]
+    uris: https://pkg.cloudflare.com/cloudflared
+    suites: any
+    components: [main]
+    signed_by: https://pkg.cloudflare.com/cloudflare-main.gpg
+  register: home_access_repo
+
+- name: Update apt cache after repo change  # noqa: no-handler
+  ansible.builtin.apt:
+    update_cache: true
+  when: home_access_repo is changed
+
+- name: Install cloudflared
+  ansible.builtin.apt:
+    name: cloudflared
+    state: present

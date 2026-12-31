@@ -1,0 +1,54 @@
+---
+- name: Create the service user
+  ansible.builtin.user:
+    name: "{{ home_access_user }}"
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+    comment: "cloudflared (home-access tunnel)"
+
+- name: Create the config directory
+  ansible.builtin.file:
+    path: "{{ home_access_config_dir }}"
+    state: directory
+    owner: root
+    group: "{{ home_access_user }}"
+    mode: "0750"
+
+- name: Write the tunnel token
+  ansible.builtin.copy:
+    content: "{{ home_access_tunnel_token | trim }}"
+    dest: "{{ home_access_config_dir }}/token"
+    owner: root
+    group: "{{ home_access_user }}"
+    mode: "0640"
+  no_log: true
+  notify: Restart cloudflared home access
+
+- name: Install the systemd unit
+  ansible.builtin.template:
+    src: cloudflared-home-access.service.j2
+    dest: /etc/systemd/system/cloudflared-home-access.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart cloudflared home access
+
+- name: Enable and start the tunnel
+  ansible.builtin.systemd:
+    name: cloudflared-home-access
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Apply pending restarts
+  ansible.builtin.meta: flush_handlers
+
+# /ready answers 200 only while there is a connection to Cloudflare.
+- name: Check that the tunnel is connected
+  ansible.builtin.uri:
+    url: "http://{{ home_access_metrics_address }}/ready"
+  register: home_access_ready
+  until: home_access_ready.status == 200
+  retries: 12
+  delay: 5

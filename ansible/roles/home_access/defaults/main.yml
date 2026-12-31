@@ -1,0 +1,27 @@
+---
+# cloudflared for the home-access tunnel, plus the beacon that tells the
+# Cloudflare One client it's on the home Wi-Fi. See docs/home-access.md.
+
+home_access_packages:
+  - ca-certificates
+  - python3-debian
+
+home_access_user: cloudflared-home
+home_access_config_dir: /etc/cloudflared-home-access
+home_access_metrics_address: "127.0.0.1:20241"
+
+# Token of the "home-access" tunnel, from 1Password (group_vars/dns_lb.yml).
+home_access_tunnel_token: ""
+
+# TLS endpoint that answers only on the home LAN. Address and port must match
+# beacon_ip and beacon_port in terraform/clouds/cloudflare/remote-access, and
+# only one host may serve it.
+home_access_beacon_enabled: false
+home_access_beacon_address: "{{ ansible_host }}"
+home_access_beacon_port: 3333
+
+# Self-signed certificate and key, each base64-encoded on one line, from
+# 1Password. The client pins the certificate's fingerprint, so a new
+# certificate also needs a new beacon_sha256 in Terraform.
+home_access_beacon_cert_b64: ""
+home_access_beacon_key_b64: ""

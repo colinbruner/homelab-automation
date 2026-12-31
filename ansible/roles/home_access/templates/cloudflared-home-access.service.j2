@@ -1,0 +1,28 @@
+# Managed by Ansible (roles/home_access), do not edit manually
+[Unit]
+Description=Cloudflare Tunnel for remote access to home
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+TimeoutStartSec=60
+User={{ home_access_user }}
+Group={{ home_access_user }}
+ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate --metrics {{ home_access_metrics_address }} run --token-file {{ home_access_config_dir }}/token
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+CapabilityBoundingSet=
+PrivateDevices=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target
