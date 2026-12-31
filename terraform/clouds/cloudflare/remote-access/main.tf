@@ -68,7 +68,7 @@ resource "cloudflare_zero_trust_access_policy" "enroll" {
 # could enroll.
 resource "cloudflare_zero_trust_access_application" "enrollment" {
   account_id = var.cloudflare_account_id
-  name       = "Device enrollment"
+  name       = "Warp Login App" # Cloudflare sets this name itself
   type       = "warp"
 
   session_duration          = "24h"

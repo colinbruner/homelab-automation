@@ -1,9 +1,8 @@
 # ---------------------------------------------------------------------------
 # How the client behaves
 #
-# Two profiles. The first match wins:
-#   1. on the home Wi-Fi: the client stays signed in but carries nothing
-#   2. anywhere else: only the addresses in var.destinations go to Cloudflare
+# One profile, at home and away: only the addresses in var.destinations and the
+# sign-in pages go to Cloudflare. A second one, for the home Wi-Fi, is kept but turned off.
 #
 # The account's default profile isn't managed here and reaches nothing at home.
 # ---------------------------------------------------------------------------
@@ -31,10 +30,14 @@ resource "cloudflare_zero_trust_device_managed_networks" "home" {
 resource "cloudflare_zero_trust_device_custom_profile" "at_home" {
   account_id  = var.cloudflare_account_id
   name        = "At home"
-  description = "On the home Wi-Fi: no traffic or DNS goes to Cloudflare"
+  description = "Turned off. On the home Wi-Fi: no traffic or DNS goes to Cloudflare"
   precedence  = 100
-  enabled     = true
-  match       = "network == \"${cloudflare_zero_trust_device_managed_networks.home.name}\""
+
+  # Off because the iOS client (1.12.7) didn't bring its tunnel back after
+  # leaving this profile: it showed "connected" but carried nothing until the
+  # switch was turned off and on. See docs/home-access.md before turning it on.
+  enabled = false
+  match   = "network == \"${cloudflare_zero_trust_device_managed_networks.home.name}\""
 
   # Shown as "Posture only" in the dashboard. DNS stays with the home resolver.
   service_mode_v2 = {
@@ -48,7 +51,7 @@ resource "cloudflare_zero_trust_device_custom_profile" "at_home" {
 
 resource "cloudflare_zero_trust_device_custom_profile" "away" {
   account_id  = var.cloudflare_account_id
-  name        = "Away from home"
+  name        = "Home access"
   description = "Only home addresses go to Cloudflare; everything else goes out directly"
   precedence  = 200
   enabled     = true
@@ -59,12 +62,31 @@ resource "cloudflare_zero_trust_device_custom_profile" "away" {
   }
   tunnel_protocol = "masque"
 
-  include = [
-    for cidr in sort(tolist(local.routed_cidrs)) : {
-      address     = cidr
-      description = "Home access"
-    }
-  ]
+  include = concat(
+    [
+      for cidr in sort(tolist(local.routed_cidrs)) : {
+        address     = cidr
+        description = "Home access"
+        host        = null
+      }
+    ],
+    # In Include mode the sign-in pages have to be listed too, or "Reauthenticate
+    # session" in the app fails with "please enable WARP".
+    [
+      for ip in var.team_domain_ips : {
+        address     = "${ip}/32"
+        description = "Cloudflare Access sign-in"
+        host        = null
+      }
+    ],
+    [
+      {
+        address     = null
+        description = "Pocket ID sign-in"
+        host        = var.identity_provider_host
+      }
+    ],
+  )
 
   allow_mode_switch = false
   switch_locked     = false
