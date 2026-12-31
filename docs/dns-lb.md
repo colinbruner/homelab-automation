@@ -147,6 +147,9 @@ Configured in `roles/rpi-lb/defaults/main.yml` under `caddy_backends`.
 | dashboard | `dashboard.colinbruner.com` | `http://192.168.10.50:30333` | No |
 | dashboard-internal | `dashboard-internal.colinbruner.com` | `http://192.168.10.50:30333` | No |
 | technitium-dns | `dns.colinbruner.com` | `https://192.168.1.3:53443`, `https://192.168.1.4:53443` | Yes (TLS verify disabled) |
+| home-assistant | `ha-internal.bruner.family` | `http://192.168.30.10` | No (Home Assistant signs in with Pocket ID itself) |
+
+The `home-assistant` entry differs from the others in three ways: it is in another DNS zone, it answers only some networks, and it gives both Pis one client address. See [`home-assistant-internal.md`](home-assistant-internal.md).
 
 `192.168.10.50` is a TrueNAS server on old desktop hardware. For now it mostly serves as a local, on-site backup of the UniFi NAS (`192.168.10.5`). It also runs the Beszel hub that the two dashboard names point to, so moving or retiring it means moving the hub first.
 
