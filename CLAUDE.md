@@ -22,7 +22,7 @@ homelab-automation/
 │   │   ├── dns-lb.yml           # Technitium DNS + Caddy LB
 │   │   ├── pxe.yml              # PXE server
 │   │   ├── warp-connector.yml   # Cloudflare WARP connector
-│   │   ├── home-access.yml      # Remote access tunnel + home beacon (manual, not in site.yml)
+│   │   ├── home-access.yml      # Remote access tunnel + home beacon (own daily schedule, not in site.yml)
 │   │   ├── proxmox.yml          # Proxmox ACME + OIDC
 │   │   └── ops/                 # manual-only: capacity-report, provision-worker, download-talos
 │   ├── roles/

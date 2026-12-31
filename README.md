@@ -58,7 +58,7 @@ homelab-automation/
 │   │   ├── dns-lb.yml
 │   │   ├── pxe.yml
 │   │   ├── warp-connector.yml
-│   │   ├── home-access.yml      # remote access tunnel + home beacon (manual)
+│   │   ├── home-access.yml      # remote access tunnel + home beacon (own daily schedule)
 │   │   ├── proxmox.yml
 │   │   └── ops/                 # manual-only, never scheduled
 │   │       ├── provision-worker.yml
@@ -123,8 +123,9 @@ Lint and --syntax-check never need these (lookups are lazy).
 
 ## Scheduled applies (Semaphore)
 
-`playbooks/site.yml` runs daily from a [Semaphore UI](https://semaphoreui.com/)
-instance in the homelab Kubernetes cluster, so **merging to `main` means the
+`playbooks/site.yml` and `playbooks/home-access.yml` run daily from a
+[Semaphore UI](https://semaphoreui.com/) instance in the homelab Kubernetes
+cluster, so **merging to `main` means the
 change is applied on the next scheduled run**. Ops playbooks are never
 scheduled. See [docs/semaphore.md](docs/semaphore.md) for the deployment and
 configuration runbook.

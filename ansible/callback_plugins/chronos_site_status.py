@@ -10,16 +10,23 @@ from ansible.plugins.callback import CallbackBase
 DOCUMENTATION = r"""
 name: chronos_site_status
 type: notification
-short_description: Pings Chronos with site.yml run status
+short_description: Pings Chronos with the status of scheduled playbooks
 description:
-  - Reports start/success/fail of the site.yml converge run to a Chronos
-    dead-man's-switch endpoint (https://chronos.bruner.family). Inactive for
-    every other playbook and when CHRONOS_BASE_URL / CHRONOS_SITE_TOKEN are
-    unset.
+  - Reports start/success/fail of the scheduled playbooks to a Chronos
+    dead-man's-switch endpoint (https://chronos.bruner.family). Each playbook
+    has its own Chronos job, so its own token variable (TOKEN_VARS). Inactive
+    for every other playbook, and when CHRONOS_BASE_URL or the playbook's
+    token is unset.
 """
 
 MAX_MSG_LEN = 300
 USER_AGENT = "chronos-site-status/1.0"
+
+# Playbook file name -> environment variable with its Chronos job's ping token.
+TOKEN_VARS = {
+    "site.yml": "CHRONOS_SITE_TOKEN",
+    "home-access.yml": "CHRONOS_HOME_ACCESS_TOKEN",
+}
 
 
 class CallbackModule(CallbackBase):
@@ -39,8 +46,8 @@ class CallbackModule(CallbackBase):
     def v2_playbook_on_start(self, playbook):
         basename = os.path.basename(getattr(playbook, "_file_name", "") or "")
         base = os.environ.get("CHRONOS_BASE_URL", "")
-        token = os.environ.get("CHRONOS_SITE_TOKEN", "")
-        if basename != "site.yml" or not base or not token:
+        token = os.environ.get(TOKEN_VARS.get(basename, ""), "")
+        if not base or not token:
             return
 
         self._active = True

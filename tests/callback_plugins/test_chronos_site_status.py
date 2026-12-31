@@ -23,7 +23,11 @@ class ChronosSiteStatusScopeTests(unittest.TestCase):
     def setUp(self):
         patcher = mock.patch.dict(
             os.environ,
-            {"CHRONOS_BASE_URL": "http://example.test/ping", "CHRONOS_SITE_TOKEN": "tok123"},
+            {
+                "CHRONOS_BASE_URL": "http://example.test/ping",
+                "CHRONOS_SITE_TOKEN": "tok123",
+                "CHRONOS_HOME_ACCESS_TOKEN": "tok456",
+            },
         )
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -33,7 +37,24 @@ class ChronosSiteStatusScopeTests(unittest.TestCase):
         with mock.patch.object(cb, "_ping") as ping:
             cb.v2_playbook_on_start(FakePlaybook("/abs/path/ansible/playbooks/site.yml"))
         self.assertTrue(cb._active)
+        self.assertEqual(cb._token, "tok123")
         ping.assert_called_once_with("/start")
+
+    def test_home_access_uses_its_own_token(self):
+        cb = chronos_site_status.CallbackModule()
+        with mock.patch.object(cb, "_ping") as ping:
+            cb.v2_playbook_on_start(FakePlaybook("/abs/path/ansible/playbooks/home-access.yml"))
+        self.assertTrue(cb._active)
+        self.assertEqual(cb._token, "tok456")
+        ping.assert_called_once_with("/start")
+
+    def test_home_access_never_falls_back_to_the_site_token(self):
+        os.environ.pop("CHRONOS_HOME_ACCESS_TOKEN", None)
+        cb = chronos_site_status.CallbackModule()
+        with mock.patch.object(cb, "_ping") as ping:
+            cb.v2_playbook_on_start(FakePlaybook("home-access.yml"))
+        self.assertFalse(cb._active)
+        ping.assert_not_called()
 
     def test_inactive_for_other_playbook(self):
         cb = chronos_site_status.CallbackModule()

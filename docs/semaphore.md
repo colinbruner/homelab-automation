@@ -91,9 +91,12 @@ Configure the following inside the Semaphore UI once it is running:
    `token`, vault `lab` — same pattern as the per-host
    `chronos-ns1-dns-backup`/`chronos-ns2-dns-backup` items) so the
    `chronos_site_status` callback plugin (`ansible/callback_plugins/`) can
-   report the scheduled converge run's start/success/failure. Other task
-   templates don't need these vars — the plugin only activates for
-   `site.yml`.
+   report the scheduled converge run's start/success/failure. The
+   **`home-access`** template reports to a Chronos job of its own, so it needs
+   `CHRONOS_BASE_URL` and `CHRONOS_HOME_ACCESS_TOKEN` (that job's ping token).
+   Without the token it runs normally and reports nothing. Other task templates
+   don't need these vars — the plugin only activates for the playbooks in its
+   `TOKEN_VARS`.
 
 4. **Task templates** — one template per playbook:
 
@@ -104,7 +107,7 @@ Configure the following inside the Semaphore UI once it is running:
    | pxe | `playbooks/pxe.yml` | none (manual) |
    | warp-connector | `playbooks/warp-connector.yml` | none (manual) |
    | proxmox | `playbooks/proxmox.yml` | none (manual) |
-   | home-access | `playbooks/home-access.yml` | none (manual) |
+   | home-access | `playbooks/home-access.yml` | daily (see below) |
    | ops: capacity-report | `playbooks/ops/capacity-report.yml` | **never** |
    | ops: provision-worker | `playbooks/ops/provision-worker.yml` | **never** |
    | ops: download-talos | `playbooks/ops/download-talos.yml` | **never** |
@@ -122,6 +125,11 @@ Configure the following inside the Semaphore UI once it is running:
   - **Tags**: none. `--tags dns,lb` would skip the Proxmox role, which the same
     run keeps in line. Use tags for one-off runs, such as `--limit ns2 --tags lb`
     for Caddy alone.
+- **Daily home-access apply**: `home-access.yml` every day at 12:15 UTC (06:15
+  CST, 07:15 CDT) — cron `15 12 * * *`, limit `dns_lb`. It's after the daily
+  apply, which takes about 13 minutes, so it also puts right anything that run
+  breaks. If `home-access.yml` is ever imported in `site.yml`, delete this
+  schedule and its Chronos job.
 - **First-month check run**: for the first month, an additional template runs
   `site.yml` with `--check --diff` every Wednesday at 04:00 — cron
   `0 4 * * 3`. This surfaces what the next apply would change without
