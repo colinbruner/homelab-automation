@@ -17,6 +17,7 @@
       ansible.builtin.include_role:
         name: caddy_lb
         tasks_from: install
+        public: true # lets the checks below read the pin from the role's defaults
 
     - name: Restart caddy on the pinned build
       ansible.builtin.meta: flush_handlers
@@ -44,7 +45,8 @@
       ansible.builtin.assert:
         that: caddy_lb_binary is not changed
 
-    - name: Reinstall the apt package, which unpacks its files like an upgrade
+    # The apt module can't reinstall. A reinstall unpacks files as an upgrade does.
+    - name: Reinstall the apt package  # noqa: command-instead-of-module
       ansible.builtin.command: apt-get install --reinstall -y caddy
       changed_when: true
 
