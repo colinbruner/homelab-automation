@@ -119,7 +119,11 @@ Technitium supports multi-primary clustering natively. After both servers are pr
   - `caddy-dns/cloudflare` — DNS-01 TLS challenge support
   - `greenpau/caddy-security` — OIDC authentication portal
 
-The `dns-lb` image pre-installs Docker and the Caddy base package at build time. Ansible handles the plugin build replacement and keeps the version pinned via `caddy_version`.
+The `dns-lb` image pre-installs Docker and the Caddy base package at build time. Ansible replaces the binary with the plugin build.
+
+The plugin build is pinned by checksum. It's built from `build/caddy/`, published as a GitHub release of this repo, and downloaded only when `/usr/bin/caddy` doesn't have the checksum in `caddy_lb_sha256`. To change the version, see [`build/caddy/README.md`](../build/caddy/README.md).
+
+The apt package also owns `/usr/bin/caddy`. A `dpkg` diversion sends its copy to `/usr/bin/caddy.default`, so `apt upgrade` can update the package without touching the plugin build. Don't run `caddy upgrade` or `caddy add-package` on a Pi: they replace the binary, and the next Ansible run puts the pinned one back.
 
 ### Configure (`configure.yml`)
 
@@ -168,8 +172,7 @@ https://lb.colinbruner.com/auth/oauth2/pocket-id/authorization-code-callback
 
 | Variable | Default | Description |
 |---|---|---|
-| `caddy_version` | `v2.9.1` | Pinned Caddy version — update in `defaults/main.yml` |
-| `caddy_arch` | `arm64` | Target architecture |
+| `caddy_lb_version`, `caddy_lb_sha256` | see `defaults/main.yml` | Pinned Caddy build (arm64), written by `build/caddy/build.sh --pin` |
 | `caddy_base_domain` | `colinbruner.com` | Base domain for all FQDNs |
 | `caddy_auth_fqdn` | `lb.colinbruner.com` | Auth portal hostname |
 | `pocket_id_issuer_url` | `https://auth.colinbruner.com` | Pocket ID OIDC issuer |
