@@ -55,8 +55,25 @@
 {{ backend.fqdn }} {
 	tls {
 		dns cloudflare {$CLOUDFLARE_API_TOKEN}
+{% if backend.acme_challenge_domain is defined %}
+		dns_challenge_override_domain {{ backend.acme_challenge_domain }}
+{% endif %}
 	}
-{% if backend.oidc_protected | default(false) %}
+{% if backend.allowed_sources is defined %}
+	@not_allowed not remote_ip {{ backend.allowed_sources | join(' ') }}
+	respond @not_allowed 403
+{% endif %}
+{% if backend.client_ip_aliases is defined %}
+	map {remote_host} {forwarded_client_ip} {
+{% for source, alias in backend.client_ip_aliases.items() %}
+		{{ source }} {{ alias }}
+{% endfor %}
+		default {remote_host}
+	}
+	reverse_proxy {{ upstream_str }} {
+		header_up X-Forwarded-For {forwarded_client_ip}
+	}
+{% elif backend.oidc_protected | default(false) %}
 	route /auth* {
 		authenticate with main
 	}

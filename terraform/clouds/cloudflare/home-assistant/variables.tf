@@ -31,6 +31,29 @@ variable "hostname" {
   }
 }
 
+variable "internal_hostname" {
+  description = "Name for Home Assistant inside the house, served by Caddy on the DNS Pis. Must match the caddy_lb backend."
+  type        = string
+  default     = "ha-internal.bruner.family"
+
+  validation {
+    condition     = can(regex("^[a-z0-9-]+\\.${replace(var.zone_name, ".", "\\.")}$", var.internal_hostname))
+    error_message = "internal_hostname must be exactly one label under zone_name, e.g. ha-internal.bruner.family."
+  }
+}
+
+variable "internal_proxy_ip" {
+  description = "Caddy's address for internal_hostname (ns1). ns2 can't be used: it is the home beacon, so phones on the home-access tunnel can't reach it (docs/home-access.md)."
+  type        = string
+  default     = "192.168.1.3"
+}
+
+variable "internal_acme_challenge_target" {
+  description = "Where Caddy writes the certificate check for internal_hostname, in the zone its token can edit. Must match acme_challenge_domain in the caddy_lb role."
+  type        = string
+  default     = "_acme-challenge.ha-internal.colinbruner.com"
+}
+
 variable "origin_service" {
   description = "Where cloudflared reaches Home Assistant. cloudflared runs as an app inside HAOS, so this is the internal name, not the LAN address. HAOS serves on port 80 since 2026.8."
   type        = string

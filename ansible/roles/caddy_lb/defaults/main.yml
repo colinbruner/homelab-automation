@@ -40,6 +40,16 @@ caddy_lb_oidc_issuer_url: "https://auth.colinbruner.com"
 #   upstreams       - list of backend URLs for load balancing (use instead of upstream)
 #   oidc_protected  - true = require Pocket ID login before proxying
 #   tls_skip_verify - true = skip TLS verification on upstream (for self-signed certs)
+#   allowed_sources - networks that may use this site; everyone else gets a 403.
+#                     Without it, any client that can reach the Pi can
+#   acme_challenge_domain
+#                   - where Caddy writes the certificate check's TXT record. For
+#                     names outside the zone the ACME token can edit: the name's
+#                     own _acme-challenge record must be a CNAME to this one
+#   client_ip_aliases
+#                   - {address: address}: what X-Forwarded-For says for a client.
+#                     Others keep their own address. Not for use together with
+#                     oidc_protected or tls_skip_verify
 caddy_lb_backends:
   # 192.168.10.50 is a TrueNAS server on old desktop hardware. For now it is
   # mostly a local, on-site backup of the UniFi NAS (192.168.10.5). It also
@@ -65,3 +75,22 @@ caddy_lb_backends:
       - "https://192.168.1.4:53443"
     oidc_protected: true
     tls_skip_verify: true
+
+  # Home Assistant with TLS inside the house (docs/home-assistant-internal.md).
+  # Its Terraform (terraform/clouds/cloudflare/home-assistant) owns both DNS
+  # records. Home Assistant must trust 192.168.1.3 and .4 as proxies.
+  - name: home-assistant
+    fqdn: "ha-internal.bruner.family"
+    upstream: "http://192.168.30.10"
+    acme_challenge_domain: "_acme-challenge.ha-internal.{{ caddy_lb_base_domain }}"
+    # The networks UniFi already lets reach Home Assistant: Default and the VPN.
+    # The Lab can reach Caddy but not Home Assistant, and this keeps it so.
+    allowed_sources:
+      - "192.168.1.0/24"
+      - "192.168.9.0/24"
+      - "192.168.2.0/24"
+    # A phone on the home-access tunnel arrives from either Pi, and changes
+    # between them. The Pocket ID login needs one address from start to finish.
+    client_ip_aliases:
+      "192.168.1.3": "192.168.1.3"
+      "192.168.1.4": "192.168.1.3"
