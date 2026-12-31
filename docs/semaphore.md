@@ -6,17 +6,14 @@ to run this repo's Ansible playbooks on a schedule. A separate session in the
 
 ## Purpose
 
-Semaphore exists to run `ansible/playbooks/site.yml` on a daily schedule so the
-lab converges to what is in `main` without manual intervention. Configuration
-drift on the Proxmox hosts, the PXE server, the DNS/LB pis, and the WARP
-connector gets corrected automatically instead of accumulating until the next
-hand-run.
+Semaphore exists to run this repo's config playbooks every day so the lab
+converges to what is in `main` without manual intervention. Configuration drift
+on the Proxmox hosts and the DNS/LB pis gets corrected automatically instead of
+accumulating until the next hand-run.
 
-Only the four config playbooks (via `site.yml`) are ever scheduled. The
-playbooks under `ansible/playbooks/ops/` (`capacity-report.yml`,
-`provision-worker.yml`, `download-talos.yml`) are **manual-only**: they get
-task templates in Semaphore so they can be triggered from the UI, but they must
-never be given a schedule.
+Only `proxmox.yml`, `dns-lb.yml` and `home-access.yml` are ever scheduled. The
+playbooks under `ansible/playbooks/ops/` are **manual-only** and must never be
+given a schedule.
 
 ## Deployment (homelab-k8s repo)
 
@@ -85,54 +82,61 @@ Configure the following inside the Semaphore UI once it is running:
 
 3. **Environment** — an environment exposing the two 1Password Connect
    variables (`OP_CONNECT_HOST`, `OP_CONNECT_TOKEN`) to task runs, matching the
-   values injected into the pod. The **`site`** task template additionally
-   needs `CHRONOS_BASE_URL` (`https://chronos.bruner.family/ping`) and
-   `CHRONOS_SITE_TOKEN` (from a `chronos-site-converge` 1Password item, field
-   `token`, vault `lab` — same pattern as the per-host
-   `chronos-ns1-dns-backup`/`chronos-ns2-dns-backup` items) so the
-   `chronos_site_status` callback plugin (`ansible/callback_plugins/`) can
-   report the scheduled converge run's start/success/failure. Other task
-   templates don't need these vars — the plugin only activates for
-   `site.yml`.
+   values injected into the pod. It also holds the two variables of the
+   `chronos_site_status` callback plugin (`ansible/callback_plugins/`), which
+   reports each run's start, success or failure to Chronos:
+
+   - `CHRONOS_BASE_URL`: `https://chronos.bruner.family/ping`. Without it
+     nothing is reported.
+   - `CHRONOS_SITE_TOKEN`, as a **secret**: the ping token for `site`.
+
+   The scheduled playbooks don't need a variable. The plugin reads the ping
+   token of each one's Chronos job from the `semaphore` vault, field `token`:
+
+   | Playbook | 1Password item | Chronos job |
+   |---|---|---|
+   | `proxmox.yml` | `chronos-proxmox` | `semaphore-proxmox` |
+   | `dns-lb.yml` | `chronos-dns-lb` | `semaphore-dns-lb` |
+   | `home-access.yml` | `chronos-home-access` | `semaphore-home-access` |
+
+   Each job expects a ping every day, with an hour of grace, so Chronos also
+   alerts when runs stop. If an item is missing, the run goes ahead, prints a
+   warning and isn't reported.
 
 4. **Task templates** — one template per playbook:
 
-   | Template | Playbook | Schedule |
-   |---|---|---|
-   | site | `playbooks/site.yml` | daily (see below) |
-   | dns-lb | `playbooks/dns-lb.yml` | none (manual) |
-   | pxe | `playbooks/pxe.yml` | none (manual) |
-   | warp-connector | `playbooks/warp-connector.yml` | none (manual) |
-   | proxmox | `playbooks/proxmox.yml` | none (manual) |
-   | home-access | `playbooks/home-access.yml` | none (manual) |
-   | ops: capacity-report | `playbooks/ops/capacity-report.yml` | **never** |
-   | ops: provision-worker | `playbooks/ops/provision-worker.yml` | **never** |
-   | ops: download-talos | `playbooks/ops/download-talos.yml` | **never** |
+   | Template | Playbook | Limit | Schedule |
+   |---|---|---|---|
+   | proxmox | `playbooks/proxmox.yml` | `proxmox` | daily |
+   | dns-lb | `playbooks/dns-lb.yml` | `dns_lb` | daily |
+   | home-access | `playbooks/home-access.yml` | `dns_lb` | daily |
+   | site | `playbooks/site.yml` | `proxmox,dns_lb` | none (manual) |
 
-   The individual config playbook templates exist for targeted manual runs;
-   the ops templates exist for one-off operational tasks and must not be
-   scheduled under any circumstances.
+   All four let you set Limit and Tags per run.
+
+   The ops playbooks (`playbooks/ops/`) have no templates. If one gets a
+   template, it must not be scheduled under any circumstances.
 
 ## Schedules
 
-- **Daily apply**: `site.yml` every day at 11:45 UTC (05:45 CST, 06:45 CDT) —
-  cron `45 11 * * *`.
-  - **Limit**: `proxmox,dns_lb`. The `pxe` group is left out because that
-    container was deleted on 2026-12-29.
-  - **Tags**: none. `--tags dns,lb` would skip the Proxmox role, which the same
-    run keeps in line. Use tags for one-off runs, such as `--limit ns2 --tags lb`
-    for Caddy alone.
-- **First-month check run**: for the first month, an additional template runs
-  `site.yml` with `--check --diff` every Wednesday at 04:00 — cron
-  `0 4 * * 3`. This surfaces what the next apply would change without
-  touching anything. Delete this template once a few weeks of clean runs have
-  established confidence in the scheduled apply.
+One schedule per playbook, so that a failure in one doesn't stop the others.
+When they all ran as `site.yml`, a Proxmox failure ended the run before it
+reached the Pis.
+
+| Template | Cron (UTC) | Central time | Takes about |
+|---|---|---|---|
+| proxmox | `45 11 * * *` | 05:45 CST, 06:45 CDT | 5 minutes |
+| dns-lb | `0 12 * * *` | 06:00 CST, 07:00 CDT | 8 minutes |
+| home-access | `15 12 * * *` | 06:15 CST, 07:15 CDT | 3 minutes |
+
+Schedules set no tags. Use tags for one-off runs, such as `dns-lb` with limit
+`ns2` and tag `lb` for Caddy alone.
 
 ### Before adding a DNS/LB Pi to the scheduled run
 
 A full run sets up the DNS backup before Caddy, so a missing item here fails the
 run before Caddy is updated. Until all four are in place, name the working Pi in
-the limit instead of the group, for example `proxmox,ns1`.
+the limit instead of the group, for example `ns1`.
 
 1. The Pi's `pi` user has the `semaphore@lab` public key (see `all.yml`) and
    passwordless sudo.

@@ -182,8 +182,8 @@ Direct Proxmox access needs one more policy. Without it, use
 
 Gateway's network log shows which rule allowed or blocked each connection.
 
-Once this has worked for a while, `home-access.yml` can be imported in
-`site.yml`.
+Semaphore applies `home-access.yml` every day (`docs/semaphore.md`,
+"Schedules").
 
 ## Change what is reachable
 
