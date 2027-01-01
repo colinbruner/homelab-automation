@@ -127,13 +127,15 @@ The apt package also owns `/usr/bin/caddy`. A `dpkg` diversion sends its copy to
 
 ### Configure (`configure.yml`)
 
-Templates the Caddyfile and environment file, applying `caddy fmt` before deployment:
+Nothing goes live until both files pass validation together:
 
-1. Template `Caddyfile.j2` → `/etc/caddy/Caddyfile.staged`
-2. Run `caddy fmt --overwrite` on the staged file
-3. Copy staged → `/etc/caddy/Caddyfile` (checksum-gated — only reloads Caddy when content actually changes)
+1. Template `caddy.env.j2` → `/etc/caddy/caddy.env.staged` and `Caddyfile.j2` → `/etc/caddy/Caddyfile.staged`, then run `caddy fmt`
+2. Run `caddy validate` on the staged pair. If it fails, the run stops, and the live files and the running Caddy stay as they were
+3. Copy both to `/etc/caddy/`. Caddy restarts if either changed, or if it still runs a build that has since been replaced
+4. Reload Caddy on every run. It loads the config on disk if an earlier run failed before its restart, and ignores a config it already runs, so open connections stay up
+5. Check that the login portal and every backend serve a valid certificate on this Pi. Each site gets three minutes, and a site without one fails the run. `caddy_lb_verify_tls: false` turns this off
 
-Environment file (`/etc/caddy/caddy.env`) is loaded via a systemd drop-in at `/etc/systemd/system/caddy.service.d/env.conf`.
+A systemd drop-in, `/etc/systemd/system/caddy.service.d/env.conf`, loads `/etc/caddy/caddy.env`. It also drops `--force` from the package's reload command, because a forced reload closes open WebSockets even when nothing changed. So after you change only a certificate file, restart Caddy instead of reloading it.
 
 Caddy's admin API listens on `localhost:2019` only. It has no authentication, so don't bind it to a network address. To reach it from another machine, use an SSH tunnel: `ssh -L 2019:localhost:2019 pi@192.168.1.3`.
 
@@ -170,6 +172,8 @@ The auth portal lives at `lb.colinbruner.com`. Register the following redirect U
 ```
 https://lb.colinbruner.com/auth/oauth2/pocket-id/authorization-code-callback
 ```
+
+Caddy fetches Pocket ID's settings in the background, one second after it loads, and tries again every 10 seconds for a day. So Caddy starts, and the playbook passes, while Pocket ID is down. New sign-ins to the protected sites get a `401` until Pocket ID is back. Neither `caddy validate` nor a passing run shows that Pocket ID works, and failed tries are only in Caddy's debug log.
 
 ### Key Variables
 

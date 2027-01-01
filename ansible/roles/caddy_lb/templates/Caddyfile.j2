@@ -15,6 +15,12 @@
 			client_secret {$POCKET_ID_CLIENT_SECRET}
 			scopes openid email profile
 			metadata_url {$POCKET_ID_ISSUER_URL}/.well-known/openid-configuration
+			# Fetch Pocket ID's settings in the background, so caddy still loads
+			# while Pocket ID is down. Only new sign-ins wait for it. It tries
+			# every 10 seconds for a day; after that, sign-in needs a caddy restart.
+			delay_start 1
+			retry_interval 10
+			retry_attempts 8640
 		}
 
 		authentication portal main {

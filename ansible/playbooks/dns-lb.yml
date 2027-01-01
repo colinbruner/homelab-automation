@@ -4,9 +4,6 @@
   # One Pi at a time, so the other keeps answering DNS. If a Pi fails, the play
   # stops before it touches the next one.
   serial: 1
-  # Run notified handlers even when a later task fails. Otherwise a run that
-  # writes the Caddyfile and then fails leaves caddy on the old config.
-  force_handlers: true
   gather_facts: false
   pre_tasks:
     # Pre-refactor hosts have a legacy shell-based caddy apt source whose Signed-By

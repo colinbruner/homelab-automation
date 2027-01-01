@@ -11,9 +11,10 @@ caddy_lb_download_url: >-
   https://github.com/colinbruner/homelab-automation/releases/download/caddy-{{
   caddy_lb_version }}-{{ caddy_lb_sha256[:12] }}/caddy-linux-arm64
 
-# After deploying, fail the run if any site in caddy_lb_backends doesn't serve a
-# valid TLS certificate on this Pi. Set to false only for a first deploy, before
-# DNS exists for a new name: the certificate can't be issued until it does.
+# After deploying, fail the run if the login portal or any site in
+# caddy_lb_backends doesn't serve a valid TLS certificate on this Pi. Set to
+# false only for a first deploy, before DNS exists for a new name: the
+# certificate can't be issued until it does.
 caddy_lb_verify_tls: true
 
 # Prerequisite packages
