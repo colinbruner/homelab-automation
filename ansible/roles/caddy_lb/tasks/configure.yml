@@ -68,6 +68,9 @@
     state: directory
     mode: "0755"
 
+# The package's own ExecStart has --environ, which prints every variable at each
+# start, so the secrets in caddy.env end up in the journal. Start without it.
+#
 # systemd reads EnvironmentFile again for each reload, so a reload sees the env
 # file on disk and not the one caddy started with. The package's own ExecReload
 # adds --force, which reloads an unchanged config too and drops open WebSockets.
@@ -77,6 +80,8 @@
     content: |
       [Service]
       EnvironmentFile=/etc/caddy/caddy.env
+      ExecStart=
+      ExecStart=/usr/bin/caddy run --config /etc/caddy/Caddyfile
       ExecReload=
       ExecReload=/usr/bin/caddy reload --config /etc/caddy/Caddyfile
     dest: /etc/systemd/system/caddy.service.d/env.conf

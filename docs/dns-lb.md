@@ -137,6 +137,14 @@ Nothing goes live until both files pass validation together:
 
 A systemd drop-in, `/etc/systemd/system/caddy.service.d/env.conf`, loads `/etc/caddy/caddy.env`. It also drops `--force` from the package's reload command, because a forced reload closes open WebSockets even when nothing changed. So after you change only a certificate file, restart Caddy instead of reloading it.
 
+The drop-in also drops `--environ` from the package's start command. That flag prints every variable in `caddy.env` to the system journal at each start. The drop-in doesn't remove what earlier starts wrote: the Cloudflare token, the Pocket ID client ID and secret, and Caddy's signing key stay in the journal until it rotates them out. Anyone who can read the journal, its backups, or a place it's forwarded to can read them. To see how many old lines a Pi still holds, without printing them:
+
+```bash
+sudo journalctl -u caddy | grep -cE '(CLOUDFLARE_API_TOKEN|POCKET_ID_CLIENT_SECRET|CADDY_AUTH_KEY)='
+```
+
+Replacing those three secrets makes the old lines useless. A new signing key signs everyone out of the protected sites.
+
 Caddy's admin API listens on `localhost:2019` only. It has no authentication, so don't bind it to a network address. To reach it from another machine, use an SSH tunnel: `ssh -L 2019:localhost:2019 pi@192.168.1.3`.
 
 ### Backends
