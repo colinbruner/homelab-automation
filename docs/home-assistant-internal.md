@@ -80,7 +80,9 @@ Until this is done, Home Assistant answers `400: Bad Request` through Caddy.
 1. Merge, then approve the apply of `clouds/cloudflare/home-assistant`
    (`terraform-gha-setup.md`, "Approving an apply"). It adds two DNS records.
 2. Run the playbook, from `ansible/` or as a Semaphore template. If you don't,
-   the next scheduled Semaphore run does it. Caddy restarts once on each Pi.
+   the next scheduled Semaphore run does it. The run validates the Caddyfile,
+   reloads Caddy on each Pi, and checks that each site serves a valid
+   certificate. If the check fails, the run stops on that Pi and names the site.
 
    ```bash
    ansible-playbook playbooks/dns-lb.yml --tags lb
@@ -114,7 +116,7 @@ Home Assistant app on each phone.
 
 | What you see | Likely cause |
 | --- | --- |
-| Certificate or TLS error | Caddy has no certificate yet. On ns1: `journalctl -u caddy \| grep ha-internal` |
+| Certificate or TLS error | Caddy has no certificate yet, or the running config is stale. On each Pi: `journalctl -u caddy \| grep ha-internal`, and `curl -v --resolve ha-internal.bruner.family:443:<Pi IP> https://ha-internal.bruner.family/`. Then run the `lb` tags of `dns-lb.yml` against that Pi |
 | `400: Bad Request` | Step 2 is missing or went back after five minutes |
 | `403` with an empty page | The client's network isn't in `allowed_sources` |
 | `502` | ns1 can't reach Home Assistant on port 80 |

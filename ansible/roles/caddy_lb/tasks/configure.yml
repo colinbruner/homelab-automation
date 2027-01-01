@@ -7,6 +7,17 @@
     group: caddy
     mode: "0755"
 
+# Both files are staged and validated together before either goes live. A run
+# that fails up to that point leaves the live files and the running caddy alone.
+- name: Template caddy environment file to staging path
+  ansible.builtin.template:
+    src: caddy.env.j2
+    dest: /etc/caddy/caddy.env.staged
+    owner: caddy
+    group: caddy
+    mode: "0600"
+  no_log: true
+
 - name: Template caddyfile to staging path
   ansible.builtin.template:
     src: Caddyfile.j2
@@ -20,6 +31,27 @@
     cmd: caddy fmt --overwrite /etc/caddy/Caddyfile.staged
   changed_when: false
 
+# caddy reads the env file itself. Don't source it in a shell: that would run
+# whatever a secret with $, & or ( in it expands to, as root.
+- name: Validate staged caddyfile with the staged environment
+  ansible.builtin.command:
+    cmd: >-
+      caddy validate
+      --config /etc/caddy/Caddyfile.staged
+      --envfile /etc/caddy/caddy.env.staged
+  changed_when: false
+
+- name: Deploy caddy environment file
+  ansible.builtin.copy:
+    src: /etc/caddy/caddy.env.staged
+    dest: /etc/caddy/caddy.env
+    remote_src: true
+    owner: caddy
+    group: caddy
+    mode: "0600"
+  no_log: true
+  notify: Restart caddy
+
 - name: Deploy formatted caddyfile
   ansible.builtin.copy:
     src: /etc/caddy/Caddyfile.staged
@@ -30,32 +62,50 @@
     mode: "0644"
   notify: Restart caddy
 
-- name: Template caddy environment file
-  ansible.builtin.template:
-    src: caddy.env.j2
-    dest: /etc/caddy/caddy.env
-    owner: caddy
-    group: caddy
-    mode: "0600"
-  no_log: true
-  notify: Restart caddy
-
 - name: Create systemd drop-in directory for caddy
   ansible.builtin.file:
     path: /etc/systemd/system/caddy.service.d
     state: directory
     mode: "0755"
 
+# The package's own ExecStart has --environ, which prints every variable at each
+# start, so the secrets in caddy.env end up in the journal. Start without it.
+#
+# systemd reads EnvironmentFile again for each reload, so a reload sees the env
+# file on disk and not the one caddy started with. The package's own ExecReload
+# adds --force, which reloads an unchanged config too and drops open WebSockets.
+# Without it, a change to only a certificate file needs a restart.
 - name: Install systemd drop-in to load caddy environment file
   ansible.builtin.copy:
     content: |
       [Service]
       EnvironmentFile=/etc/caddy/caddy.env
+      ExecStart=
+      ExecStart=/usr/bin/caddy run --config /etc/caddy/Caddyfile
+      ExecReload=
+      ExecReload=/usr/bin/caddy reload --config /etc/caddy/Caddyfile
     dest: /etc/systemd/system/caddy.service.d/env.conf
     mode: "0644"
   notify:
     - Reload systemd
     - Restart caddy
+
+# A reload keeps the same process, so it can't replace an old caddy build. If an
+# earlier run installed a new one and failed before its restart, the running
+# process still uses the deleted file, and this restarts it.
+- name: Get the main process of caddy
+  ansible.builtin.systemd_service:
+    name: caddy
+  register: caddy_lb_service
+
+- name: Check that caddy runs the installed build
+  ansible.builtin.command:
+    cmd: "readlink /proc/{{ caddy_lb_service.status.MainPID }}/exe"
+  register: caddy_lb_running_build
+  changed_when: caddy_lb_running_build.stdout is search(' \(deleted\)$')
+  check_mode: false
+  when: caddy_lb_service.status.MainPID | int > 0
+  notify: Restart caddy
 
 # Flush here so daemon-reload runs (picks up EnvironmentFile drop-in) and caddy
 # restarts with env vars loaded — before the "enable and start" task below.
@@ -69,3 +119,33 @@
     name: caddy
     enabled: true
     state: started
+
+# A file change restarts caddy only in the run that made the change. If that run
+# failed before the handler ran, later runs see no change, and the running
+# process keeps the old config. Reloading on every run fixes that: caddy loads a
+# config that differs from the running one and ignores one that doesn't.
+- name: Reload caddy so the running process loads the Caddyfile on disk
+  ansible.builtin.service:
+    name: caddy
+    state: reloaded
+
+# Confirm each site answers over TLS on this Pi's own address. A missing
+# certificate fails the play here instead of only showing up in Caddy's journal.
+# Any HTTP status passes; only TLS and connection errors fail. Caddy gets a new
+# certificate in the background through a DNS record, and waits a minute before
+# its second try, so allow three minutes for each site. Curl's exit code 7 means
+# nothing listens on the port: caddy is down, and waiting won't help.
+- name: Check each site serves a valid TLS certificate on this Pi  # noqa: command-instead-of-module
+  # uri can't send SNI for a name that resolves elsewhere, so curl --resolve is needed.
+  ansible.builtin.command:
+    cmd: >-
+      curl -sS -o /dev/null --max-time 15
+      --resolve {{ item }}:443:{{ ansible_host }}
+      https://{{ item }}/
+  loop: "{{ [caddy_lb_auth_fqdn] + caddy_lb_backends | map(attribute='fqdn') | list }}"
+  changed_when: false
+  register: caddy_lb_tls_check
+  retries: 18
+  delay: 10
+  until: caddy_lb_tls_check.rc in [0, 7]
+  when: caddy_lb_verify_tls | bool
