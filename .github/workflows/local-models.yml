@@ -25,7 +25,7 @@ jobs:
       - run: shellcheck macos/local-models/*.sh macos/local-models/tests/*.sh
 
   install:
-    runs-on: macos-15 # Apple silicon
+    runs-on: macos-26 # Apple silicon, closest to the mini
     timeout-minutes: 20
     defaults:
       run:
