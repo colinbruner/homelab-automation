@@ -8,6 +8,8 @@ dns_records:
     - 192.168.10.240
   semaphore-internal:
     - 192.168.10.240
+  paperless-internal: # trial, see macos/local-models/README.md
+    - 192.168.10.240
   ###
   # Load Balanced
   ###
