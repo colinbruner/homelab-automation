@@ -70,5 +70,5 @@ jobs:
         run: |
           sudo ./uninstall.sh
           [ ! -e /opt/local-models ]
-          ! ls /Library/LaunchDaemons/family.bruner.local-models.*
-          ! curl -sS -o /dev/null http://127.0.0.1:11434/
+          [ -z "$(find /Library/LaunchDaemons -name 'family.bruner.local-models.*')" ]
+          if curl -sS -o /dev/null http://127.0.0.1:11434/; then exit 1; fi
