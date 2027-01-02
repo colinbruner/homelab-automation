@@ -1,0 +1,74 @@
+name: Local models
+
+# Installs macos/local-models on a throwaway Mac with one small model, checks
+# the network door, and removes it again. It never touches the Mac mini.
+
+on:
+  pull_request:
+    paths:
+      - "macos/local-models/**"
+      - ".github/workflows/local-models.yml"
+  push:
+    branches: [main]
+    paths:
+      - "macos/local-models/**"
+      - ".github/workflows/local-models.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck macos/local-models/*.sh macos/local-models/tests/*.sh
+
+  install:
+    runs-on: macos-26 # Apple silicon, closest to the mini
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: macos/local-models
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make a key and a standard account for this run
+        run: |
+          key=$(openssl rand -hex 32)
+          echo "::add-mask::$key"
+          echo "API_KEY=$key" >> "$GITHUB_ENV"
+          sudo sysadminctl -addUser lmtest -password "$(openssl rand -hex 16)"
+          id lmtest
+      - name: An admin account is refused
+        run: |
+          if printf '%s\n' "$API_KEY" | sudo ./install.sh --user "$USER" --address 127.0.0.1 --allow 127.0.0.1 --models ""; then
+            exit 1
+          fi
+      - name: Install
+        run: |
+          printf '%s\n' "$API_KEY" |
+            sudo ./install.sh --user lmtest --address 127.0.0.1 --allow "127.0.0.1 192.0.2.1" --models all-minilm
+      - name: Check the network door
+        run: sudo API_KEY="$API_KEY" tests/smoke.sh all-minilm
+      - name: An address that isn't allowed is refused
+        run: |
+          printf '%s\n' "$API_KEY" |
+            sudo ./install.sh --user lmtest --address 127.0.0.1 --allow 192.0.2.1 --models ""
+          for _ in $(seq 1 30); do
+            code=$(curl -sS --cacert /opt/local-models/etc/cert.pem -o /dev/null -w '%{http_code}' \
+              -H "Authorization: Bearer $API_KEY" -d '{"model":"all-minilm","input":"hello"}' \
+              https://127.0.0.1:11443/v1/embeddings || true)
+            [ "$code" != 000 ] && break
+            sleep 1
+          done
+          echo "got $code"
+          [ "$code" = 403 ]
+      - name: Show the logs
+        if: failure()
+        run: sudo tail -n 50 /opt/local-models/log/*.log
+      - name: Uninstall leaves nothing behind
+        run: |
+          sudo ./uninstall.sh
+          [ ! -e /opt/local-models ]
+          [ -z "$(find /Library/LaunchDaemons -name 'family.bruner.local-models.*')" ]
+          if curl -sS -o /dev/null http://127.0.0.1:11434/; then exit 1; fi

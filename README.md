@@ -37,6 +37,8 @@ homelab-automation/
 │       ├── caddy_lb/            # Caddy reverse proxy / load balancer
 │       ├── home_access/         # Remote access tunnel + home beacon (docs/home-access.md)
 │       └── proxmox/             # Proxmox ACME + OIDC configuration
+├── macos/
+│   └── local-models/           # Local AI models on the Mac mini (trial)
 └── build/
     ├── caddy/                      # Pinned Caddy build with plugins for the DNS/LB Pis
     ├── rpi/                        # Raspberry Pi OS image for the DNS/LB Pis

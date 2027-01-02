@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>family.bruner.local-models.caddy</string>
+  <!-- install.sh fills in the account -->
+  <key>UserName</key>
+  <string>@USER@</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/local-models/bin/caddy</string>
+    <string>run</string>
+    <string>--config</string>
+    <string>/opt/local-models/etc/Caddyfile</string>
+    <string>--envfile</string>
+    <string>/opt/local-models/etc/caddy.env</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>/opt/local-models/home</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/opt/local-models/log/caddy.log</string>
+  <key>StandardErrorPath</key>
+  <string>/opt/local-models/log/caddy.log</string>
+</dict>
+</plist>

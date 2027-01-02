@@ -1,0 +1,33 @@
+# The only way into Ollama from the network. Everything that isn't one of the
+# two calls below, from an allowed address, with the key, gets a 403. Ollama's
+# own API (download, delete or upload a model) is never reachable.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:11443 {
+	tls /opt/local-models/etc/cert.pem /opt/local-models/etc/key.pem
+
+	@allowed {
+		method POST
+		path /v1/chat/completions /v1/embeddings
+		remote_ip {$ALLOW}
+		header Authorization "Bearer {$API_KEY}"
+	}
+
+	handle @allowed {
+		request_body {
+			max_size 10MB
+		}
+		reverse_proxy 127.0.0.1:11434 {
+			header_up Host localhost:11434
+			header_up -Authorization
+		}
+	}
+
+	handle {
+		respond 403
+	}
+}
